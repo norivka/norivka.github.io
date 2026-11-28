@@ -1,10 +1,10 @@
 {
-  "checkedAt": "2026-11-28T23:24:28.531Z",
+  "checkedAt": "2026-11-28T23:30:38.148Z",
   "updated": [
     "yasno",
     "yasnoGroup",
-    "schedule",
-    "address"
+    "address",
+    "schedule"
   ],
   "errors": {},
   "httpErrors": {},
