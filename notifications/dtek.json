@@ -17,6 +17,27 @@
             "end": 1350
           }
         ]
+      },
+      {
+        "date": "2026-11-29",
+        "outages": [
+          {
+            "start": 60,
+            "end": 330
+          },
+          {
+            "start": 420,
+            "end": 690
+          },
+          {
+            "start": 780,
+            "end": 1050
+          },
+          {
+            "start": 1140,
+            "end": 1410
+          }
+        ]
       }
     ],
     "1.1": [
@@ -32,6 +53,27 @@
             "end": 1170
           }
         ]
+      },
+      {
+        "date": "2026-11-29",
+        "outages": [
+          {
+            "start": 60,
+            "end": 210
+          },
+          {
+            "start": 480,
+            "end": 570
+          },
+          {
+            "start": 780,
+            "end": 1050
+          },
+          {
+            "start": 1140,
+            "end": 1290
+          }
+        ]
       }
     ]
   },
@@ -41,5 +83,5 @@
     "end_date": ""
   },
   "addressNotificationVersion": 1,
-  "revision": "6ff365b0-a987-407e-9bdf-2850fd2d7e8e"
+  "revision": "d6eac1d0-7e65-4cdb-bd79-5be2f94300c6"
 }
