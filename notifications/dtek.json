@@ -21,6 +21,23 @@
             "end": 1410
           }
         ]
+      },
+      {
+        "date": "2026-11-30",
+        "outages": [
+          {
+            "start": 60,
+            "end": 450
+          },
+          {
+            "start": 600,
+            "end": 990
+          },
+          {
+            "start": 1140,
+            "end": 1440
+          }
+        ]
       }
     ],
     "1.1": [
@@ -44,6 +61,23 @@
             "end": 1290
           }
         ]
+      },
+      {
+        "date": "2026-11-30",
+        "outages": [
+          {
+            "start": 60,
+            "end": 270
+          },
+          {
+            "start": 600,
+            "end": 990
+          },
+          {
+            "start": 1140,
+            "end": 1350
+          }
+        ]
       }
     ]
   },
@@ -53,5 +87,5 @@
     "end_date": ""
   },
   "addressNotificationVersion": 1,
-  "revision": "2687e267-a7c4-4f79-b34c-f967272b6caa"
+  "revision": "2c4d84c0-fd92-44f1-aaf7-4b1fdd89df5a"
 }
