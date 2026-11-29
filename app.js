@@ -56,9 +56,9 @@ function renderSchedule(content, data) {
     let html = '';
 
     // Check if there's valid data to display
-    if (data?.group === null) {
+    if (!data) {
         html = '<div class="status warning">Не вдалося визначити графік для черги цієї адреси.</div>';
-    } else if (!data || !data.days || data.days.length === 0) {
+    } else if (data.days.length === 0) {
         html = '<div class="status warning">Інформація щодо графіків відсутня</div>';
     } else {
         data.days.forEach(day => {
@@ -166,14 +166,11 @@ async function loadScheduleData(source) {
 async function loadLatestSchedule() {
     await Promise.all([loadScheduleData('dtek'), loadScheduleData('yasno')]);
     const { dtek, yasno } = savedSchedules;
-    const { source, groups: views } = displayedSchedules(dtek, yasno);
-    for (const { group, schedule } of views) {
-        const prefix = group === '13.1' ? '' : 'old-';
-        const content = document.getElementById(prefix + 'content');
-        if (!dtek && !yasno) {
-            content.innerHTML = '<div class="error">Помилка завантаження даних. Спробуйте пізніше.</div>';
-            continue;
-        }
+    const { source, schedule } = selectDisplayedSchedule(dtek, yasno);
+    const content = document.getElementById('content');
+    if (!dtek && !yasno) {
+        content.innerHTML = '<div class="error">Помилка завантаження даних. Спробуйте пізніше.</div>';
+    } else {
         renderSchedule(content, schedule);
     }
     const footer = document.getElementById('schedule-update');
@@ -187,12 +184,8 @@ async function loadLatestSchedule() {
     }
     displayedSource = source;
     renderFreshness();
-    const emergencyGroups = views.filter(view => source === 'yasno' && view.schedule?.today?.status === 'EmergencyShutdowns');
-    const emergency = document.getElementById('yasno-emergency');
-    emergency.hidden = !emergencyGroups.length;
-    if (!emergency.hidden) {
-        emergency.textContent = '⚠️ Екстрені відключення · ' + emergencyGroups.map(view => 'група ' + view.group).join(', ');
-    }
+    document.getElementById('yasno-emergency').hidden =
+        source !== 'yasno' || schedule?.today?.status !== 'EmergencyShutdowns';
 }
 
 function loadSchedule() {

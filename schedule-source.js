@@ -1,16 +1,3 @@
-function latestScheduleSource(dtek, yasno) {
-    if (!Array.isArray(dtek?.days)) return Array.isArray(yasno?.days) ? 'yasno' : null;
-    if (!Array.isArray(yasno?.days)) return 'dtek';
-    if (dtek.group === null && yasno.group !== null) return 'yasno';
-    if (yasno.group === null && dtek.group !== null) return 'dtek';
-    const yasnoTime = Date.parse(yasno?.lastUpdate);
-    const dtekTime = Date.parse(dtek.lastUpdate);
-    if (Number.isFinite(yasnoTime) && (!Number.isFinite(dtekTime) || yasnoTime > dtekTime)) {
-        return 'yasno';
-    }
-    return 'dtek';
-}
-
 function ukraineDate(date) {
     return new Intl.DateTimeFormat('en-CA', {
         timeZone: 'Europe/Kyiv', year: 'numeric', month: '2-digit', day: '2-digit'
@@ -111,29 +98,17 @@ function selectGroup(source, schedule, group) {
     return { ...schedule, group: days.length || !Object.keys(schedules).length ? group : null, days };
 }
 
-const DISPLAY_GROUPS = ['13.1', '1.1'];
-
-function scheduleForGroup(source, feed, group) {
-    if (!feed) return null;
-    const key = source === 'dtek' ? 'GPV' + group : group;
-    if (!feed.schedules) return feed.group === key ? feed : null;
-    const schedule = selectGroup(source, feed, key);
-    return schedule.group === key ? schedule : null;
-}
-
-function displayedSchedules(dtek, yasno) {
-    const dtekGroups = DISPLAY_GROUPS.map(group => scheduleForGroup('dtek', dtek, group));
-    const yasnoGroups = DISPLAY_GROUPS.map(group => scheduleForGroup('yasno', yasno, group));
-    const availableDtek = dtekGroups.filter(Boolean);
-    const availableYasno = yasnoGroups.filter(Boolean);
-    let source;
-    if (availableDtek.length === availableYasno.length) {
-        source = latestScheduleSource(availableDtek[0], availableYasno[0]);
-    } else {
-        source = availableDtek.length > availableYasno.length ? 'dtek' : 'yasno';
+function selectDisplayedSchedule(dtek, yasno) {
+    const resolved = feed => Boolean(feed?.group) && Array.isArray(feed.days);
+    if (resolved(yasno)) {
+        const yasnoTime = Date.parse(yasno.lastUpdate);
+        const dtekTime = Date.parse(dtek?.lastUpdate);
+        if (!resolved(dtek) || (Number.isFinite(yasnoTime) && (!Number.isFinite(dtekTime) || yasnoTime > dtekTime))) {
+            return { source: 'yasno', schedule: yasno };
+        }
     }
-    const selected = source === 'dtek' ? dtekGroups : yasnoGroups;
-    return { source, groups: DISPLAY_GROUPS.map((group, i) => ({ group, schedule: selected[i] })) };
+    if (resolved(dtek)) return { source: 'dtek', schedule: dtek };
+    return { source: null, schedule: null };
 }
 
-if (typeof module !== 'undefined') module.exports = { latestScheduleSource, selectGroup, yasnoDays, displayedSchedules };
+if (typeof module !== 'undefined') module.exports = { selectGroup, yasnoDays, selectDisplayedSchedule };

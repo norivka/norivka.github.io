@@ -39,9 +39,7 @@ test('each provider follows its own address lookup when only assignments change'
         assert.deepEqual(missing.data[file].schedules, schedules);
     }
     const states = { dtek: { ...initial, groups: {} } };
-    for (const [group, start] of [['13.1', 180], ['1.1', 0]]) {
-        states.dtek.groups[group] = [{ date: '2026-11-05', outages: [{ start, end: start + 60 }] }];
-    }
+    states.dtek.groups['13.1'] = [{ date: '2026-11-05', outages: [{ start: 180, end: 240 }] }];
     const errors = await notifySources({ ...missing, states, config, now, wait: async () => {},
         send: async () => assert.fail('Unresolved group must not send cancellation'),
         acknowledge: async () => assert.fail('Unresolved group must not erase known schedule'),
@@ -248,7 +246,7 @@ test('publishes a new Yasno schedule once and deduplicates DTEK catching up, inc
     };
     assert.deepEqual(await notifySources(options), { yasno: 'save failed' });
     assert.equal(sent[0].headings.uk, 'ЯСНО');
-    assert.equal(sent[0].contents.uk, 'група 13.1: нові графіки відключень');
+    assert.equal(sent[0].contents.uk, 'нові графіки відключень');
     data['dtek-outages.json'] = { group: 'GPV13.1', lastUpdate: now.toISOString(),
         days: [{ date: '2026-11-04T22:00:00Z', outages: [{ start: 60, end: 120 }] }] };
     options.updated = ['schedule'];
@@ -260,43 +258,52 @@ test('publishes a new Yasno schedule once and deduplicates DTEK catching up, inc
     assert.equal(sent.length, 2);
     yasno.days[0].outages[1].end = 180;
     assert.deepEqual(await notifySources(options), {});
-    assert.equal(sent[2].contents.uk, 'група 13.1: зміни у графіках відключень');
+    assert.equal(sent[2].contents.uk, 'зміни у графіках відключень');
 });
 
-test('two-group migration, changes in either group, simultaneous changes and missing groups', async () => {
+test('migrates the address schedule silently and follows reassignment without duplicate pushes', async () => {
     const timestamp = '2026-11-05T00:00:00+02:00';
     const group = end => ({ today: { date: timestamp, status: 'ScheduleApplies',
         slots: [{ type: 'Definite', start: 0, end }] } });
     const schedules = { '13.1': group(60), '1.1': group(120), '2.1': group(30) };
     const data = { 'outages.json': { ...empty, schedules }, 'dtek-address.json': address };
-    const states = { dtek: { revision: 'previous-single-group', days: [], address } };
+    const states = { dtek: { revision: 'previous-two-groups', address, groups: {
+        '13.1': [{ date: '2026-11-05', outages: [{ start: 0, end: 60 }] }],
+        '1.1': [{ date: '2026-11-05', outages: [{ start: 0, end: 120 }] }],
+    } } };
     const messages = [];
-    const run = () => notifySources({ data, states, updated: ['yasno'], config, apiKey: 'test',
-        now: new Date(timestamp), wait: async () => {},
-        send: async payload => { messages.push(payload.contents.uk); return { delivered: true, id: 'test' }; },
-        acknowledge: async (key, value) => { states[key] = value; },
-    });
+    let assignedGroup = '13.1';
+    const run = async () => {
+        const publication = await collectData(data, { yasnoGroup: async () => ({ group: assignedGroup }) });
+        return notifySources({ ...publication, states, config, apiKey: 'test',
+            now: new Date(timestamp), wait: async () => {},
+            send: async payload => { messages.push(payload.contents.uk); return { delivered: true, id: 'test' }; },
+            acknowledge: async (key, value) => { states[key] = value; },
+        });
+    };
     assert.deepEqual(await run(), {});
-    assert.deepEqual(Object.keys(states.dtek.groups), ['13.1', '1.1']);
+    assert.equal(states.dtek.groups, undefined);
+    assert.equal(states.dtek.days[0].outages[0].end, 60);
     assert.deepEqual(messages, []);
+    const afterMigration = states.dtek.revision;
     schedules['1.1'] = group(180);
     await run();
-    schedules['13.1'] = group(90);
+    assert.equal(states.dtek.revision, afterMigration);
+    assignedGroup = '2.1';
+    schedules[assignedGroup] = group(60);
     await run();
-    schedules['1.1'] = group(240);
-    schedules['13.1'].today.slots = [];
+    assert.equal(states.dtek.revision, afterMigration);
+    schedules[assignedGroup] = group(90);
     await run();
-    assert.deepEqual(messages, [
-        'група 1.1: зміни у графіках відключень',
-        'група 13.1: зміни у графіках відключень',
-        'група 13.1: скасовано графіки відключень\nгрупа 1.1: зміни у графіках відключень',
-    ]);
+    schedules[assignedGroup].today.slots = [];
+    await run();
+    assert.deepEqual(messages, ['зміни у графіках відключень', 'скасовано графіки відключень']);
     const revision = states.dtek.revision;
     delete schedules['1.1'];
-    schedules['2.1'] = group(480);
+    schedules['13.1'] = group(480);
     await run();
     schedules['1.1'] = group(240);
     await run();
     assert.equal(states.dtek.revision, revision);
-    assert.equal(messages.length, 3);
+    assert.equal(messages.length, 2);
 });

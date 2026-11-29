@@ -422,7 +422,7 @@ test('waits for publication before sending and acknowledging an update', async t
         waitForPublication: async (expected, siteUrl) => {
             events.push('published');
             assert.equal(siteUrl, config.siteUrl);
-            assert.equal(expected.groups['13.1'][0].outages[0].end, 120);
+            assert.equal(expected.days[0].outages[0].end, 120);
             assert.deepEqual(JSON.parse(fs.readFileSync(options.statePath)), empty);
         },
         send: async () => {

@@ -1,6 +1,6 @@
 const { setTimeout: delay } = require('node:timers/promises');
 const { buildDisplayedNotification, sendNotification } = require('./notification-core');
-const { latestScheduleSource } = require('../../schedule-source');
+const { selectDisplayedSchedule } = require('../../schedule-source');
 const { selectGroup } = require('./group-schedule');
 
 const FILES = { schedule: 'dtek-outages.json', address: 'dtek-address.json', yasno: 'outages.json', yasnoGroup: 'yasno-group.json' };
@@ -98,14 +98,14 @@ async function notifySources({ data, updated, states, config, apiKey, acknowledg
     if (!updated.length) return {};
     const dtek = data[FILES.schedule];
     const yasno = data[FILES.yasno];
-    const source = latestScheduleSource(dtek, yasno);
+    const displayed = selectDisplayedSchedule(dtek, yasno);
     try {
         // The existing DTEK state records what subscribers have already been told.
         const previous = states.dtek;
         if (!previous?.revision) throw new Error('Missing migrated notification state');
         const address = data[FILES.address] ?? previous.address;
-        if (!source && !data[FILES.address]) throw new Error('Source data incomplete');
-        const notification = buildDisplayedNotification(previous, dtek, yasno, config, address, now);
+        if (!displayed.source && !data[FILES.address]) throw new Error('Source data incomplete');
+        const notification = buildDisplayedNotification(previous, displayed, config, address, now);
         if (!notification) return {};
         if (notification.payload) {
             if (!apiKey) throw new Error('OneSignal secret is missing');
@@ -116,7 +116,7 @@ async function notifySources({ data, updated, states, config, apiKey, acknowledg
         await acknowledge('dtek', notification.state);
         return {};
     } catch (error) {
-        return { [source ?? 'dtek']: error instanceof Error ? error.message : 'Notification failed' };
+        return { [displayed.source ?? 'dtek']: error instanceof Error ? error.message : 'Notification failed' };
     }
 }
 

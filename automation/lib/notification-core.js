@@ -2,8 +2,6 @@ const { createHash } = require('node:crypto');
 const { setTimeout: delay } = require('node:timers/promises');
 const { scheduleSnapshot, changedScheduleDates, scheduleChangeKind, addressNotice, isNotifiableAddressNotice, isStabilizationNotice, addressChangeKind } = require('./schedule-changes');
 
-const { displayedSchedules } = require('../../schedule-source');
-
 const SOURCES = {
     dtek: { name: 'ДТЕК', file: 'data/dtek-outages.json' },
     yasno: { name: 'ЯСНО', file: 'data/outages.json' }
@@ -47,23 +45,19 @@ function kyivDate(now) {
     }).format(now);
 }
 
-function buildDisplayedNotification(previousState, dtek, yasno, config, addressData, now = new Date()) {
-    const groups = { ...previousState.groups };
-    const changes = [];
-    const today = kyivDate(now);
-    const displayed = displayedSchedules(dtek, yasno);
-    for (const { group, schedule } of displayed.groups) {
-        if (!schedule) continue; // A missing group is not a cancellation.
-        const days = scheduleSnapshot(schedule);
-        // A pre-migration baseline has no group label. Seed the displayed groups once.
-        if (previousState.groups) {
-            const kind = scheduleChangeKind(groups[group] ?? [], days, today);
-            if (kind) changes.push({ source: displayed.source, group, kind });
-        }
-        groups[group] = days;
+function buildDisplayedNotification(previousState, { source, schedule }, config, addressData, now = new Date()) {
+    if (!schedule) {
+        // Keep the last acknowledged intervals until a provider resolves the address again.
+        const baseline = previousState.groups ? { groups: previousState.groups } : { days: previousState.days };
+        return composeNotification(previousState, config, addressData, baseline, false, []);
     }
-    const changed = JSON.stringify(previousState.groups) !== JSON.stringify(groups);
-    return composeNotification(previousState, config, addressData, { groups }, changed, changes);
+    // Migrate the old per-group state using the group resolved by the selected provider.
+    const key = schedule.group.replace(/^GPV/i, '');
+    const previous = previousState.groups?.[key] ?? previousState.days ?? [];
+    const days = scheduleSnapshot(schedule);
+    const kind = scheduleChangeKind(previous, days, kyivDate(now));
+    const changed = Boolean(previousState.groups) || changedScheduleDates(previous, days).length > 0;
+    return composeNotification(previousState, config, addressData, { days }, changed, kind ? [{ source, kind }] : []);
 }
 
 function composeNotification(previousState, config, addressData, nextState, scheduleChanged, changes) {
@@ -104,7 +98,7 @@ function composeNotification(previousState, config, addressData, nextState, sche
         changed: 'зміни у графіках відключень',
         cancelled: 'скасовано графіки відключень'
     };
-    const scheduleTitles = changes.map(({ group, kind }) => group ? `Група ${group}: ${titles[kind]}` : titles[kind]);
+    const scheduleTitles = changes.map(({ kind }) => titles[kind]);
     const heading = noticeKind ? SOURCES.dtek.name :
         [...new Set(changes.map(change => SOURCES[change.source].name))].join(' / ');
     const times = noticeKind ? addressNotificationBody(nextNotice) : '';

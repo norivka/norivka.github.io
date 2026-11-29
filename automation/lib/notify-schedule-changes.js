@@ -3,7 +3,7 @@ const { setTimeout: delay } = require('node:timers/promises');
 const { scheduleSnapshot, addressNotice } = require('./schedule-changes');
 const { buildDisplayedNotification, buildNotification, sendNotification } = require('./notification-core');
 const { waitForPublication: waitForAllFiles } = require('./github-pipeline');
-const { latestScheduleSource } = require('../../schedule-source');
+const { selectDisplayedSchedule } = require('../../schedule-source');
 const scheduleFiles = { dtek: 'data/dtek-outages.json', yasno: 'data/outages.json' };
 
 async function waitForPublishedData(expected, siteUrl, {
@@ -57,10 +57,9 @@ async function notifyScheduleChanges(source, {
         ? JSON.parse(fs.readFileSync(`${root}/${file}`, 'utf8')) : null;
     const dtek = readSchedule(scheduleFiles.dtek);
     const yasno = readSchedule(scheduleFiles.yasno);
-    const selected = latestScheduleSource(dtek, yasno);
-    if (!selected) throw new Error('No published schedule');
+    const selected = selectDisplayedSchedule(dtek, yasno);
     const address = JSON.parse(fs.readFileSync(`${root}/data/dtek-address.json`, 'utf8'));
-    const notification = buildDisplayedNotification(state, dtek, yasno, config, address, now);
+    const notification = buildDisplayedNotification(state, selected, config, address, now);
     if (!notification) {
         log(`No schedule changes for ${source}`);
         return;
@@ -68,7 +67,7 @@ async function notifyScheduleChanges(source, {
     const files = { 'dtek-address.json': address };
     if (dtek) files['dtek-outages.json'] = dtek;
     if (yasno) files['outages.json'] = yasno;
-    await waitForPublication(notification.state, config.siteUrl, { log, source: selected, files });
+    await waitForPublication(notification.state, config.siteUrl, { log, source: selected.source ?? source, files });
     const result = notification.payload ? await send(notification.payload, apiKey) : null;
     if (notification.payload && !result?.delivered) {
         throw new Error('OneSignal did not accept the notification; notification remains pending');

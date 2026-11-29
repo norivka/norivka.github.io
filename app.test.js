@@ -24,7 +24,6 @@ function createApp(fetch, dataBaseUrl = '', search = '') {
     const notice = element();
     const freshness = element();
     const indicator = element();
-    const oldContent = element();
     const emergency = element();
     const context = vm.createContext({
         AbortSignal, URLSearchParams,
@@ -33,7 +32,7 @@ function createApp(fetch, dataBaseUrl = '', search = '') {
         document: {
             hidden: true,
             getElementById: id => ({ content, 'dtek-notice': notice, 'data-freshness': freshness,
-                'schedule-update': indicator, 'old-content': oldContent, 'yasno-emergency': emergency }[id]),
+                'schedule-update': indicator, 'yasno-emergency': emergency }[id]),
             createElement: element,
             addEventListener() {}, querySelectorAll: () => []
         }
@@ -41,7 +40,7 @@ function createApp(fetch, dataBaseUrl = '', search = '') {
     for (const script of ['schedule-source.js', 'app.js']) {
         vm.runInContext(fs.readFileSync(path.join(__dirname, script), 'utf8'), context);
     }
-    return { context, content, oldContent, notice, freshness, indicator, emergency };
+    return { context, content, notice, freshness, indicator, emergency };
 }
 
 const response = data => ({ ok: true, json: async () => data });
@@ -166,15 +165,18 @@ for (const todayStatus of ['EmergencyShutdowns', 'ScheduleApplies', undefined]) 
 
 test('staleness warns only for the active schedule at the 15-minute boundary without a prefix', async () => {
     const timestamp = '2026-11-05T00:00:00Z';
+    let yasnoTime = timestamp;
     const { context, freshness, notice } = createApp(async url => response(url.includes('dtek-address')
-        ? { ...warning, lastUpdate: timestamp } : { ...schedule, lastUpdate: timestamp }));
+        ? { ...warning, lastUpdate: timestamp } : { ...schedule, lastUpdate: url.includes('dtek-outages') ? timestamp : yasnoTime }));
     await settle();
     vm.runInContext(`renderFreshness(Date.parse('${timestamp}') + 15 * 60000)`, context);
     assert.equal(freshness.hidden, true);
     vm.runInContext(`renderFreshness(Date.parse('${timestamp}') + 15 * 60000 + 1)`, context);
     assert.equal(freshness.textContent, 'Дані не оновлювалися понад 15 хвилин і можуть бути застарілими.');
     assert.doesNotMatch(noticeText(notice), /Дані не оновлювалися/);
-    vm.runInContext(`savedSchedules.yasno.lastUpdate = '2026-11-05T00:15:00Z'; renderFreshness(Date.parse('${timestamp}') + 16 * 60000)`, context);
+    yasnoTime = '2026-11-05T00:15:00Z';
+    await vm.runInContext('loadSchedule()', context);
+    vm.runInContext(`renderFreshness(Date.parse('${timestamp}') + 16 * 60000)`, context);
     assert.equal(freshness.hidden, true);
     assert.doesNotMatch(noticeText(notice), /Дані не оновлювалися/);
 
@@ -197,33 +199,30 @@ test('temporary download failures retain the last schedule and show its actual a
     assert.match(freshness.textContent, /понад 15 хвилин/);
 });
 
-test('shows both fixed groups in order, using one complete provider response and one timestamp for both', async () => {
+test('shows a single address-selected schedule and skips providers with an unresolved group', async () => {
     const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
-    assert.match(html, /<h2[^>]*>Нові графіки, група 13\.1<\/h2>[\s\S]*?<h2[^>]*>Старі графіки, група 1\.1<\/h2>/);
+    assert.doesNotMatch(html, /Нові графіки|Старі графіки|id="old-content"/);
     const dtek = { lastUpdate: '2026-11-01T08:00:00Z', days: [], group: null,
         schedules: { 1793484000: { 'GPV1.1': { 2: 'no' } } } };
-    const entry = start => ({ today: { status: 'ScheduleApplies', date: '2026-11-01',
-        slots: [{ type: 'Definite', start, end: start + 60 }] } });
-    const yasno = { ...schedule, group: null, schedules: { '13.1': entry(180), '1.1': entry(300) } };
-    const { context, content, oldContent, indicator } = createApp(async url =>
+    const day = start => ({ date: '2026-11-01', isToday: true, outages: [{ start, end: start + 60 }] });
+    const yasno = { ...schedule, group: '5.2', days: [day(180)] };
+    const { context, content, indicator } = createApp(async url =>
         response(url.includes('dtek-address') ? warning : url.includes('dtek-outages') ? dtek : yasno));
     await settle();
     assert.match(content.innerHTML, /03:00 — 04:00/);
-    assert.match(oldContent.innerHTML, /05:00 — 06:00/);
+    assert.doesNotMatch(content.innerHTML, /05:00 — 06:00|01:00 — 02:00/);
     assert.match(indicator.textContent, /08:00:00 \(ЯСНО\)$/);
-    delete yasno.schedules['13.1'];
+    Object.assign(yasno, { group: '4.2', days: [day(300)] });
     await vm.runInContext('loadSchedule()', context);
-    assert.match(content.innerHTML, /Інформація щодо графіків відсутня/);
-    assert.equal(indicator.hidden, false);
-    assert.match(oldContent.innerHTML, /01:00 — 02:00/);
-    delete dtek.schedules[1793484000]['GPV1.1'];
-    delete yasno.schedules['1.1'];
+    assert.match(content.innerHTML, /05:00 — 06:00/);
+    yasno.group = null;
     await vm.runInContext('loadSchedule()', context);
+    assert.match(content.innerHTML, /Не вдалося визначити графік для черги цієї адреси/);
     assert.equal(indicator.hidden, true);
 });
 
-test('renders one update footer after the lower schedule inside the white container', () => {
+test('renders one update footer after the schedule inside the white container', () => {
     const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
     assert.equal(html.match(/id="(?:old-)?schedule-update"/g)?.length, 1);
-    assert.match(html, /id="old-content"[^>]*>[^<]*<\/div>\s*<\/section>\s*<footer id="schedule-update"[^>]*><\/footer>\s*<\/div>\s*<div class="notification-panel">/);
+    assert.match(html, /id="content"[^>]*>[^<]*<\/div>\s*<footer id="schedule-update"[^>]*><\/footer>\s*<\/div>\s*<div class="notification-panel">/);
 });
