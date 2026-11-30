@@ -205,9 +205,13 @@ async function loadLatestSchedule() {
     message.textContent = previous ? '⚠️ ЯСНО повідомляє про екстрені відключення.'
         : '⚠️ Екстрені відключення';
     const noticeUpdate = document.getElementById('yasno-emergency-update');
-    const updatedOn = formatUpdateTime(yasno?.schedules?.[yasno.group]?.updatedOn);
-    noticeUpdate.hidden = !yasnoEmergency || !updatedOn;
-    noticeUpdate.textContent = noticeUpdate.hidden ? '' : `Інформацію оновлено: ${updatedOn}`;
+    const receivedAt = new Date(Date.parse(yasno?.lastUpdate));
+    noticeUpdate.hidden = !yasnoEmergency || !Number.isFinite(receivedAt.getTime());
+    if (!noticeUpdate.hidden) {
+        const time = receivedAt.toLocaleTimeString('uk-UA', { timeZone: 'Europe/Kyiv', hour: '2-digit', minute: '2-digit' });
+        const date = receivedAt.toLocaleDateString('uk-UA', { timeZone: 'Europe/Kyiv', day: 'numeric', month: 'long' });
+        noticeUpdate.textContent = `Станом на ${time} ${date}`;
+    }
     updateYasnoNoticeVisibility();
 }
 

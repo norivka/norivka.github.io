@@ -179,7 +179,7 @@ test('empty Yasno emergency shows DTEK intervals on first visit and keeps their 
     assert.equal(emergency.hidden, false);
     assert.equal(emergencyMessage.textContent, '⚠️ ЯСНО повідомляє про екстрені відключення.');
     assert.equal(emergencyUpdate.hidden, false);
-    assert.equal(emergencyUpdate.textContent, 'Інформацію оновлено: 30.11, 11:14');
+    assert.match(emergencyUpdate.textContent, /^Станом на \d{2}:\d{2} \d{1,2} \p{L}+$/u);
     assert.match(content.innerHTML, /01:00 — 02:00/);
     assert.match(indicator.textContent, /\(ДТЕК\)$/);
     assert.equal(freshness.hidden, false);
@@ -217,7 +217,28 @@ test('a new visitor sees the retained Yasno intervals; expired or reassigned int
     assert.doesNotMatch(content.innerHTML, /05:00 — 06:00/);
     assert.equal(emergency.hidden, false);
     assert.equal(emergencyMessage.textContent, '⚠️ Екстрені відключення');
-    assert.equal(emergencyUpdate.hidden, true);
+    assert.equal(emergencyUpdate.hidden, false);
+});
+
+test('the emergency notice tracks successful Yasno fetches even when the upstream status stays unchanged', async () => {
+    const yasno = { ...schedule, today: { status: 'EmergencyShutdowns' }, lastUpdate: '2026-11-30T14:12:37Z',
+        schedules: { '13.1': { updatedOn: '2026-11-30T09:14:16Z' } } };
+    let offline = false;
+    const { context, emergencyUpdate } = createApp(async url => {
+        if (url.includes('dtek-address')) return response({});
+        if (url.includes('dtek-outages')) return response(schedule);
+        if (offline) throw new Error('offline');
+        return response({ ...yasno });
+    });
+    await settle();
+    assert.equal(emergencyUpdate.textContent, 'Станом на 16:12 30 листопада');
+    offline = true;
+    await vm.runInContext('loadSchedule()', context);
+    assert.equal(emergencyUpdate.textContent, 'Станом на 16:12 30 листопада');
+    offline = false;
+    yasno.lastUpdate = '2026-11-30T14:18:37Z';
+    await vm.runInContext('loadSchedule()', context);
+    assert.equal(emergencyUpdate.textContent, 'Станом на 16:18 30 листопада');
 });
 
 test('staleness warns only for the active schedule at the 15-minute boundary without a prefix', async () => {
