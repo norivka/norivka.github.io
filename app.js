@@ -11,6 +11,14 @@ let yasnoEmergency = false;
 const savedSchedules = {};
 let refreshInProgress;
 const STALE_AFTER_MS = 15 * 60 * 1000;
+const updateDateFormat = new Intl.DateTimeFormat('uk-UA', {
+    timeZone: 'Europe/Kyiv', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'
+});
+
+function formatUpdateTime(value) {
+    const timestamp = Date.parse(value);
+    return Number.isFinite(timestamp) ? updateDateFormat.format(timestamp) : '';
+}
 
 function renderFreshness(now = Date.now()) {
     const banner = document.getElementById('data-freshness');
@@ -104,7 +112,7 @@ function renderSchedule(content, data, previous = false) {
 
 function formatAddressDate(value, compact = false) {
     // Both formats represent local Kyiv time, without a UTC offset.
-    const timeFirst = /^(\d{2}:\d{2}) (\d{2}\.\d{2}\.\d{4})$/.exec(value);
+    const timeFirst = /^(\d{2}:\d{2})(?::\d{2})? (\d{2}\.\d{2}\.\d{4})$/.exec(value);
     if (timeFirst) value = `${timeFirst[2]} ${timeFirst[1]}`;
     const match = /^(\d{2})\.(\d{2})\.(\d{4})[ T](\d{2}):(\d{2})(?::\d{2})?$/.exec(value);
     if (!match) return value;
@@ -140,9 +148,8 @@ function renderDtekNotice(data) {
     if (data.start_date) addLine(`Початок: ${formatAddressDate(data.start_date, isEmergency)}`);
     if (data.end_date) addLine(`Завершення: ${isEmergency ? 'орієнтовно ' : ''}${formatAddressDate(data.end_date, isEmergency)}`);
     if (data.lastUpdate) {
-        const updated = data.sourceUpdate ? formatAddressDate(data.sourceUpdate) :
-            new Date(data.lastUpdate).toLocaleString('uk-UA', { timeZone: 'Europe/Kyiv' });
-        addLine(`Інформацію оновлено: ${updated}`, 'last-update');
+        const updated = data.sourceUpdate ? formatAddressDate(data.sourceUpdate, true) : formatUpdateTime(data.lastUpdate);
+        if (updated) addLine(`Інформацію оновлено: ${updated}`, 'last-update');
     }
 }
 
@@ -188,9 +195,9 @@ async function loadLatestSchedule() {
     footer.hidden = !source;
     if (source) {
         const name = source === 'dtek' ? 'ДТЕК' : 'ЯСНО';
-        const updatedAt = Date.parse(schedule.lastUpdate);
-        footer.textContent = Number.isFinite(updatedAt)
-            ? `Останнє оновлення: ${new Date(updatedAt).toLocaleString('uk-UA', { timeZone: 'Europe/Kyiv' })} (${name})`
+        const updatedAt = formatUpdateTime(schedule.lastUpdate);
+        footer.textContent = updatedAt
+            ? `Останнє оновлення: ${updatedAt} (${name})`
             : `Час оновлення невідомий (${name})`;
     }
     renderFreshness();
@@ -198,10 +205,9 @@ async function loadLatestSchedule() {
     message.textContent = previous ? '⚠️ ЯСНО повідомляє про екстрені відключення.'
         : '⚠️ Екстрені відключення';
     const noticeUpdate = document.getElementById('yasno-emergency-update');
-    const updatedOn = Date.parse(yasno?.schedules?.[yasno.group]?.updatedOn);
-    noticeUpdate.hidden = !yasnoEmergency || !Number.isFinite(updatedOn);
-    noticeUpdate.textContent = noticeUpdate.hidden ? '' :
-        `Інформацію оновлено: ${new Date(updatedOn).toLocaleString('uk-UA', { timeZone: 'Europe/Kyiv' })}`;
+    const updatedOn = formatUpdateTime(yasno?.schedules?.[yasno.group]?.updatedOn);
+    noticeUpdate.hidden = !yasnoEmergency || !updatedOn;
+    noticeUpdate.textContent = noticeUpdate.hidden ? '' : `Інформацію оновлено: ${updatedOn}`;
     updateYasnoNoticeVisibility();
 }
 

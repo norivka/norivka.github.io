@@ -66,7 +66,7 @@ test('schedule download failure still displays the independent address warning',
     assert.equal(text.split(warning.sub_type).length - 1, 1);
     assert.equal(notice.children[2].textContent, 'Початок: 31.10 23:16');
     assert.equal(notice.children[3].textContent, 'Завершення: орієнтовно 01.11 10:50');
-    assert.match(text, /Інформацію оновлено:.*08:31/);
+    assert.equal(notice.children.at(-1).textContent, 'Інформацію оновлено: 01.11 08:31');
 });
 
 test('address download failure still renders the schedule', async () => {
@@ -179,7 +179,7 @@ test('empty Yasno emergency shows DTEK intervals on first visit and keeps their 
     assert.equal(emergency.hidden, false);
     assert.equal(emergencyMessage.textContent, '⚠️ ЯСНО повідомляє про екстрені відключення.');
     assert.equal(emergencyUpdate.hidden, false);
-    assert.match(emergencyUpdate.textContent, /^Інформацію оновлено: .*11:14:16$/);
+    assert.equal(emergencyUpdate.textContent, 'Інформацію оновлено: 30.11, 11:14');
     assert.match(content.innerHTML, /01:00 — 02:00/);
     assert.match(indicator.textContent, /\(ДТЕК\)$/);
     assert.equal(freshness.hidden, false);
@@ -285,7 +285,7 @@ test('shows a single address-selected schedule and skips providers with an unres
     await settle();
     assert.match(content.innerHTML, /03:00 — 04:00/);
     assert.doesNotMatch(content.innerHTML, /05:00 — 06:00|01:00 — 02:00/);
-    assert.match(indicator.textContent, /08:00:00 \(ЯСНО\)$/);
+    assert.equal(indicator.textContent, 'Останнє оновлення: 01.11, 08:00 (ЯСНО)');
     Object.assign(yasno, { group: '4.2', days: [day(300)] });
     await vm.runInContext('loadSchedule()', context);
     assert.match(content.innerHTML, /05:00 — 06:00/);
