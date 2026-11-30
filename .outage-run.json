@@ -1,9 +1,9 @@
 {
-  "checkedAt": "2026-11-30T01:36:38.909Z",
+  "checkedAt": "2026-11-30T01:42:39.392Z",
   "updated": [
     "yasno",
-    "address",
-    "schedule"
+    "schedule",
+    "address"
   ],
   "errors": {
     "yasnoGroup": "Upstream HTTP 404"
