@@ -1,6 +1,6 @@
 const { setTimeout: delay } = require('node:timers/promises');
 const { buildDisplayedNotification, sendNotification } = require('./notification-core');
-const { selectDisplayedSchedule } = require('../../schedule-source');
+const { selectDisplayedSchedule, previousEmergencySchedule } = require('../../schedule-source');
 const { selectGroup } = require('./group-schedule');
 
 const FILES = { schedule: 'dtek-outages.json', address: 'dtek-address.json', yasno: 'outages.json', yasnoGroup: 'yasno-group.json' };
@@ -65,6 +65,20 @@ async function collectData(previous, loaders, { sleep = delay, fallback } = {}) 
         } else if (schedule && address && Object.hasOwn(address, 'group')) {
             // A pre-migration file cannot identify which group's intervals it contains.
             data[file] = { ...schedule, days: [], group: null, ...(source === 'yasno' ? { today: null } : {}) };
+        }
+    }
+    const yasno = data[FILES.yasno];
+    if (yasno) {
+        const oldYasno = previous[FILES.yasno];
+        const retained = previousEmergencySchedule(data[FILES.schedule], yasno, [
+            { source: 'dtek', schedule: previous[FILES.schedule] },
+            { source: 'yasno', schedule: oldYasno },
+            oldYasno?.previousSchedule,
+        ], new Date(yasno.lastUpdate));
+        if (retained) data[FILES.yasno] = { ...yasno, previousSchedule: retained };
+        else if (yasno.previousSchedule) {
+            data[FILES.yasno] = { ...yasno };
+            delete data[FILES.yasno].previousSchedule;
         }
     }
     return { data, errors, updated, httpErrors, recovered };

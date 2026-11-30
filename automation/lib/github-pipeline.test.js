@@ -47,6 +47,31 @@ test('each provider follows its own address lookup when only assignments change'
     assert.deepEqual(errors, {});
 });
 
+test('publishes the last usable schedule through repeated empty Yasno emergency updates', async () => {
+    const date = '2026-11-05';
+    const now = new Date(date + 'T12:00:00Z');
+    const next = new Date(date + 'T12:06:00Z');
+    const group = '13.1';
+    const load = (status, time) => processYasnoData({ [group]: { today: { date, status,
+        slots: [{ type: 'Definite', start: 60, end: 120 }] } } }, time, group);
+    const saved = await collectData({}, { yasno: () => load('ScheduleApplies', now), yasnoGroup: () => ({ group }) });
+    const loaders = { yasno: () => load('EmergencyShutdowns', next) };
+    const first = await collectData(saved.data, loaders);
+    const second = await collectData(JSON.parse(JSON.stringify(first.data)), loaders);
+    for (const { data } of [first, second]) {
+        const yasno = data['outages.json'];
+        assert.deepEqual(yasno.days, []);
+        assert.equal(yasno.today.status, 'EmergencyShutdowns');
+        assert.deepEqual(yasno.previousSchedule, { source: 'yasno', schedule: {
+            group, lastUpdate: now.toISOString(), days: saved.data['outages.json'].days,
+        } });
+    }
+    const resumed = await collectData(second.data, { yasno: () => load('ScheduleApplies', next) });
+    assert.equal(resumed.data['outages.json'].previousSchedule, undefined);
+    const expired = await collectData(second.data, { yasno: () => load('EmergencyShutdowns', new Date('2026-11-05T22:00:00Z')) });
+    assert.equal(expired.data['outages.json'].previousSchedule, undefined);
+});
+
 test('one browser session recovers both failed DTEK sources after HTTP retries', async () => {
     let attempts = 0;
     let sessions = 0;

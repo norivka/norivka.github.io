@@ -163,6 +163,46 @@ for (const todayStatus of ['EmergencyShutdowns', 'ScheduleApplies', undefined]) 
     });
 }
 
+test('empty Yasno emergency shows DTEK intervals on first visit and keeps their timestamp', async () => {
+    const now = Date.now();
+    const dtek = { group: 'GPV13.1', lastUpdate: new Date(now - 20 * 60000).toISOString(),
+        days: [{ date: new Date(now).toISOString(), outages: [{ start: 60, end: 120 }] }] };
+    const yasno = { ...schedule, lastUpdate: new Date(now).toISOString(), today: { status: 'EmergencyShutdowns' } };
+    const { context, emergency, content, indicator, freshness } = createApp(async url => response(
+        url.includes('dtek-address') ? warning : url.includes('dtek-outages') ? dtek : yasno));
+    await settle();
+    assert.equal(emergency.hidden, false);
+    assert.match(emergency.textContent, /попередній графік/);
+    assert.match(content.innerHTML, /01:00 — 02:00/);
+    assert.match(indicator.textContent, /\(ДТЕК\)$/);
+    assert.equal(freshness.hidden, false);
+    yasno.today.status = 'ScheduleApplies';
+    await vm.runInContext('loadSchedule()', context);
+    assert.equal(emergency.hidden, true);
+    assert.match(content.innerHTML, /Інформація щодо графіків відсутня/);
+});
+
+test('a new visitor sees the retained Yasno intervals; expired or reassigned intervals stay hidden', async () => {
+    const date = new Date().toISOString();
+    const day = { date, outages: [{ start: 300, end: 360 }] };
+    const retained = { group: '13.1', lastUpdate: date, days: [
+        { date: '2020-01-01', outages: [{ start: 60, end: 120 }] }, day,
+    ] };
+    const yasno = { ...schedule, lastUpdate: date, days: [{ date, outages: [] }],
+        today: { status: 'EmergencyShutdowns' }, previousSchedule: { source: 'yasno', schedule: retained } };
+    const { context, emergency, content, indicator } = createApp(async url => response(
+        url.includes('dtek-address') ? warning : url.includes('dtek-outages') ? { ...schedule, group: null } : yasno));
+    await settle();
+    assert.match(content.innerHTML, /05:00 — 06:00/);
+    assert.doesNotMatch(content.innerHTML, /01:00 — 02:00|🔴/);
+    assert.match(indicator.textContent, /\(ЯСНО\)$/);
+    yasno.group = '1.1';
+    await vm.runInContext('loadSchedule()', context);
+    assert.doesNotMatch(content.innerHTML, /05:00 — 06:00/);
+    assert.equal(emergency.hidden, false);
+    assert.doesNotMatch(emergency.textContent, /попередній/);
+});
+
 test('staleness warns only for the active schedule at the 15-minute boundary without a prefix', async () => {
     const timestamp = '2026-11-05T00:00:00Z';
     let yasnoTime = timestamp;

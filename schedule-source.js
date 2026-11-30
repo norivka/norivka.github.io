@@ -111,4 +111,31 @@ function selectDisplayedSchedule(dtek, yasno) {
     return { source: null, schedule: null };
 }
 
-if (typeof module !== 'undefined') module.exports = { selectGroup, yasnoDays, selectDisplayedSchedule };
+function isEmptyEmergencySchedule(yasno) {
+    return Boolean(yasno?.group) && yasno.today?.status === 'EmergencyShutdowns' &&
+        !yasno.days.some(day => day.outages.length);
+}
+
+// Keep the source and timestamp of the intervals, independently of the emergency update.
+function previousEmergencySchedule(dtek, yasno, history, now) {
+    if (!isEmptyEmergencySchedule(yasno)) return null;
+    const today = ukraineDate(now);
+    let latest = null;
+    for (const candidate of [{ source: 'dtek', schedule: dtek }, ...history]) {
+        if (!candidate?.schedule?.group) continue;
+        const { source, schedule: { group, days, lastUpdate } } = candidate;
+        const feed = source === 'dtek' ? dtek : yasno;
+        if (feed && group !== feed.group) continue;
+        const timestamp = Date.parse(lastUpdate);
+        if (!Number.isFinite(timestamp) || (latest && timestamp <= Date.parse(latest.schedule.lastUpdate))) continue;
+        const remaining = [];
+        for (const day of days) {
+            const date = ukraineDate(new Date(day.date));
+            if (date >= today && day.outages.length) remaining.push({ ...day, isToday: date === today });
+        }
+        if (remaining.length) latest = { source, schedule: { group, lastUpdate, days: remaining } };
+    }
+    return latest;
+}
+
+if (typeof module !== 'undefined') module.exports = { selectGroup, yasnoDays, selectDisplayedSchedule, previousEmergencySchedule };

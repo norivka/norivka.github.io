@@ -6,7 +6,7 @@ const DATA_URLS = {
 };
 const DTEK_ADDRESS_URL = 'data/dtek-address.json';
 
-let displayedSource = null;
+let displayed = null;
 const savedSchedules = {};
 let refreshInProgress;
 const STALE_AFTER_MS = 15 * 60 * 1000;
@@ -14,8 +14,8 @@ const STALE_AFTER_MS = 15 * 60 * 1000;
 function renderFreshness(now = Date.now()) {
     const banner = document.getElementById('data-freshness');
     const messages = [];
-    if (displayedSource) {
-        const timestamp = Date.parse(savedSchedules[displayedSource].lastUpdate);
+    if (displayed?.schedule) {
+        const timestamp = Date.parse(displayed.schedule.lastUpdate);
         if (!Number.isFinite(timestamp)) messages.push('Час останнього оновлення невідомий.');
         else if (now - timestamp > STALE_AFTER_MS) messages.push('Дані не оновлювалися понад 15 хвилин і можуть бути застарілими.');
     }
@@ -50,7 +50,7 @@ function getCurrentTime() {
     return minutes;
 }
 
-function renderSchedule(content, data) {
+function renderSchedule(content, data, previous = false) {
     
     const currentMinutes = getCurrentTime();
     let html = '';
@@ -58,7 +58,7 @@ function renderSchedule(content, data) {
     // Check if there's valid data to display
     if (!data) {
         html = '<div class="status warning">Не вдалося визначити графік для черги цієї адреси.</div>';
-    } else if (data.days.length === 0) {
+    } else if (!data.days.some(day => day.isToday || day.outages.length)) {
         html = '<div class="status warning">Інформація щодо графіків відсутня</div>';
     } else {
         data.days.forEach(day => {
@@ -69,6 +69,7 @@ function renderSchedule(content, data) {
 
             const date = new Date(day.date);
             const dateStr = date.toLocaleDateString('uk-UA', {
+                timeZone: 'Europe/Kyiv',
                 weekday: 'long',
                 day: 'numeric',
                 month: 'long'
@@ -81,7 +82,7 @@ function renderSchedule(content, data) {
                 html += '<div class="status warning">Інформація щодо графіків відсутня</div>';
             } else {
                 day.outages.forEach(outage => {
-                    const isActive = day.isToday && currentMinutes >= outage.start && currentMinutes < outage.end;
+                    const isActive = !previous && day.isToday && currentMinutes >= outage.start && currentMinutes < outage.end;
                     const activeClass = isActive ? ' style="border-left-color: #ff6b6b; background: #fff5f5;"' : '';
                     
                     html += `<div class="outage-item"${activeClass}>`;
@@ -166,26 +167,31 @@ async function loadScheduleData(source) {
 async function loadLatestSchedule() {
     await Promise.all([loadScheduleData('dtek'), loadScheduleData('yasno')]);
     const { dtek, yasno } = savedSchedules;
-    const { source, schedule } = selectDisplayedSchedule(dtek, yasno);
+    const selected = selectDisplayedSchedule(dtek, yasno);
+    const emergency = selected.source === 'yasno' && yasno.today?.status === 'EmergencyShutdowns';
+    const previous = emergency && previousEmergencySchedule(dtek, yasno, [displayed, yasno.previousSchedule], new Date());
+    displayed = previous || selected;
+    const { source, schedule } = displayed;
     const content = document.getElementById('content');
     if (!dtek && !yasno) {
         content.innerHTML = '<div class="error">Помилка завантаження даних. Спробуйте пізніше.</div>';
     } else {
-        renderSchedule(content, schedule);
+        renderSchedule(content, schedule, Boolean(previous));
     }
     const footer = document.getElementById('schedule-update');
     footer.hidden = !source;
     if (source) {
         const name = source === 'dtek' ? 'ДТЕК' : 'ЯСНО';
-        const updatedAt = Date.parse(savedSchedules[source].lastUpdate);
+        const updatedAt = Date.parse(schedule.lastUpdate);
         footer.textContent = Number.isFinite(updatedAt)
             ? `Останнє оновлення: ${new Date(updatedAt).toLocaleString('uk-UA', { timeZone: 'Europe/Kyiv' })} (${name})`
             : `Час оновлення невідомий (${name})`;
     }
-    displayedSource = source;
     renderFreshness();
-    document.getElementById('yasno-emergency').hidden =
-        source !== 'yasno' || schedule?.today?.status !== 'EmergencyShutdowns';
+    const banner = document.getElementById('yasno-emergency');
+    banner.hidden = !emergency;
+    banner.textContent = previous ? '⚠️ ЯСНО повідомляє про екстрені відключення. Нижче наведено попередній графік.'
+        : '⚠️ Екстрені відключення';
 }
 
 function loadSchedule() {
