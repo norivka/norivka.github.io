@@ -236,7 +236,7 @@ test('accepted push followed by failed state persistence retries with the same i
 test('publishes a new Yasno schedule once and deduplicates DTEK catching up, including after a failed acknowledgement', async () => {
     const now = new Date('2026-11-05T12:00:00Z');
     const yasno = { lastUpdate: now.toISOString(), group: '13.1',
-        days: [{ date: '2026-11-05T00:00:00+02:00', outages: [{ start: 60, end: 90 }, { start: 90, end: 120 }] }] };
+        days: [{ date: '2026-11-06T00:00:00+02:00', outages: [{ start: 60, end: 90 }, { start: 90, end: 120 }] }] };
     const data = { 'dtek-outages.json': empty, 'outages.json': yasno };
     const sent = [];
     const states = { dtek: initial };
@@ -248,7 +248,7 @@ test('publishes a new Yasno schedule once and deduplicates DTEK catching up, inc
     assert.equal(sent[0].headings.uk, 'ЯСНО');
     assert.equal(sent[0].contents.uk, 'нові графіки відключень');
     data['dtek-outages.json'] = { group: 'GPV13.1', lastUpdate: now.toISOString(),
-        days: [{ date: '2026-11-04T22:00:00Z', outages: [{ start: 60, end: 120 }] }] };
+        days: [{ date: '2026-11-05T22:00:00Z', outages: [{ start: 60, end: 120 }] }] };
     options.updated = ['schedule'];
     options.acknowledge = async (key, value) => { states[key] = value; };
     assert.deepEqual(await notifySources(options), {});
@@ -259,6 +259,44 @@ test('publishes a new Yasno schedule once and deduplicates DTEK catching up, inc
     yasno.days[0].outages[1].end = 180;
     assert.deepEqual(await notifySources(options), {});
     assert.equal(sent[2].contents.uk, 'зміни у графіках відключень');
+});
+
+test('emergency updates preserve intervals previously published by either provider', async () => {
+    const today = { date: '2026-11-05', outages: [{ start: 60, end: 120 }] };
+    const tomorrow = { date: '2026-11-06', outages: [{ start: 180, end: 240 }] };
+    const days = [today, tomorrow];
+    const now = new Date('2026-11-05T12:00:00Z');
+    for (const firstSource of ['dtek', 'yasno']) {
+        const data = { 'dtek-address.json': address };
+        const states = { dtek: initial };
+        const messages = [];
+        let fetchTime = now.getTime();
+        async function update(source, days, status = 'ScheduleApplies') {
+            const file = source === 'dtek' ? 'dtek-outages.json' : 'outages.json';
+            data[file] = { group: source === 'dtek' ? 'GPV13.1' : '13.1', days,
+                today: { status }, lastUpdate: new Date(fetchTime++).toISOString() };
+            assert.deepEqual(await notifySources({ data, states, config, now, apiKey: 'test',
+                updated: [source === 'dtek' ? 'schedule' : 'yasno'], wait: async () => {},
+                send: async payload => { messages.push(payload.contents.uk); return { delivered: true }; },
+                acknowledge: async (key, state) => { states[key] = state; },
+            }), {});
+        }
+        await update(firstSource, days);
+        for (const source of ['yasno', 'dtek']) {
+            await update('yasno', [], 'EmergencyShutdowns');
+            assert.deepEqual(states.dtek.days, days);
+            await update(source, days);
+        }
+        assert.deepEqual(messages, ['нові графіки відключень']);
+
+        const edited = { ...tomorrow, outages: [{ start: 180, end: 300 }] };
+        await update('yasno', [edited], 'EmergencyShutdowns');
+        assert.deepEqual(states.dtek.days, [today, edited]);
+        assert.deepEqual(messages, ['нові графіки відключень', 'зміни у графіках відключень']);
+        await update('dtek', []);
+        assert.deepEqual(states.dtek.days, []);
+        assert.equal(messages.at(-1), 'скасовано графіки відключень');
+    }
 });
 
 test('migrates the address schedule silently and follows reassignment without duplicate pushes', async () => {

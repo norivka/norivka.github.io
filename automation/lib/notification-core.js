@@ -32,11 +32,8 @@ function buildNotification(source, previousState, data, config, addressData = nu
     if (!Object.hasOwn(SOURCES, source)) throw new Error('Unknown schedule source');
     const previous = scheduleSnapshot(previousState);
     // An unresolved address group must not be interpreted as a schedule cancellation.
-    const next = data.group === null ? previous : scheduleSnapshot(data);
-    const dates = changedScheduleDates(previous, next);
-    const kind = scheduleChangeKind(previous, next, kyivDate(now));
-    return composeNotification(previousState, config, addressData, { days: next }, dates.length > 0,
-        kind ? [{ source, kind }] : []);
+    if (data.group === null) return composeNotification(previousState, config, addressData, { days: previous }, false, []);
+    return compareSchedule(source, previousState, previous, data, config, addressData, now);
 }
 
 function kyivDate(now) {
@@ -54,9 +51,25 @@ function buildDisplayedNotification(previousState, { source, schedule }, config,
     // Migrate the old per-group state using the group resolved by the selected provider.
     const key = schedule.group.replace(/^GPV/i, '');
     const previous = previousState.groups?.[key] ?? previousState.days ?? [];
-    const days = scheduleSnapshot(schedule);
-    const kind = scheduleChangeKind(previous, days, kyivDate(now));
-    const changed = Boolean(previousState.groups) || changedScheduleDates(previous, days).length > 0;
+    return compareSchedule(source, previousState, previous, schedule, config, addressData, now, Boolean(previousState.groups));
+}
+
+function compareSchedule(source, previousState, previous, schedule, config, addressData, now, migrating = false) {
+    const today = kyivDate(now);
+    let days = scheduleSnapshot(schedule);
+    if (isNotifiableAddressNotice(addressNotice(addressData)) ||
+        (source === 'yasno' && schedule.today?.status === 'EmergencyShutdowns')) {
+        // Missing intervals during a notice can reappear unchanged on the next provider switch.
+        const byDate = new Map(days.map(day => [day.date, day]));
+        for (const day of previous) {
+            if (day.date >= today && day.outages.length && !byDate.get(day.date)?.outages.length) {
+                byDate.set(day.date, day);
+            }
+        }
+        days = [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date));
+    }
+    const kind = scheduleChangeKind(previous, days, today);
+    const changed = migrating || changedScheduleDates(previous, days).length > 0;
     return composeNotification(previousState, config, addressData, { days }, changed, kind ? [{ source, kind }] : []);
 }
 

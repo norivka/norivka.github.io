@@ -13,7 +13,7 @@ const config = { appId: 'e90f40ee-b1b8-4d93-93a4-a7eab7e46681', siteUrl: 'https:
 const empty = { days: [], groups: {}, revision: 'initial' };
 const schedule = {
     lastUpdate: '2026-11-01T10:00:00Z',
-    days: [{ date: '2026-11-01T00:00:00+02:00', isToday: true, outages: [{ start: 60, end: 120 }] }]
+    days: [{ date: '2026-11-02T00:00:00+02:00', isToday: false, outages: [{ start: 60, end: 120 }] }]
 };
 const repair = { sub_type: 'Аварійні ремонтні роботи', start_date: '23:16 31.10.2026', end_date: '10:50 01.11.2026' };
 
@@ -92,7 +92,7 @@ test('schedule publication, modification, and cancellation use distinct body tex
 
 test('expired schedules are recorded silently, including across Kyiv midnight', () => {
     const state = { ...empty, ...schedule };
-    const removed = buildAtTime('dtek', state, { days: [] }, config, null, new Date('2026-11-01T22:01:00Z'));
+    const removed = buildAtTime('dtek', state, { days: [] }, config, null, new Date('2026-11-02T22:01:00Z'));
     assert.equal(removed.payload, null);
     assert.deepEqual(removed.state.days, []);
 });
@@ -101,7 +101,7 @@ test('unchanged schedules and changed metadata never send push', () => {
     const first = buildNotification('dtek', empty, schedule, config);
     assert.equal(buildNotification('dtek', first.state, {
         ...schedule, lastUpdate: '2026-11-01T11:00:00Z',
-        days: [{ ...schedule.days[0], isToday: false }]
+        days: [{ ...schedule.days[0], isToday: true }]
     }, config), null);
     assert.equal(buildNotification('dtek', empty, { days: [] }, config), null);
 });
@@ -262,6 +262,19 @@ test('a notice plus schedule change produces one push', () => {
     assert.deepEqual(combined.payload.contents, { en: 'аварійні ремонтні роботи\n31.10 23:16 - 01.11 10:50\nнові графіки відключень', uk: 'аварійні ремонтні роботи\n31.10 23:16 - 01.11 10:50\nнові графіки відключень' });
     assert.equal(combined.state.days.length, 1);
     assert.deepEqual(combined.state.address, repair);
+});
+
+test('any active address notice preserves known intervals even when the feed contains an empty day', () => {
+    const first = buildNotification('dtek', empty, schedule, config);
+    for (const notice of [repair, { ...repair, sub_type: 'Планові ремонтні роботи' },
+        { sub_type: '', start_date: '', end_date: repair.end_date }]) {
+        const noIntervals = { days: [{ ...schedule.days[0], outages: [] }] };
+        const appeared = buildNotification('dtek', first.state, noIntervals, config, notice);
+        assert.deepEqual(appeared.state.days, first.state.days);
+        assert.equal(appeared.payload.contents.uk, buildNotification('dtek', empty, { days: [] }, config, notice).payload.contents.uk);
+        assert.equal(buildNotification('yasno', appeared.state, { days: [] }, config, notice), null);
+        assert.equal(buildNotification('dtek', appeared.state, schedule, config, notice), null);
+    }
 });
 
 test('migration delivers previously ignored current notices once without repeating emergency notices', () => {

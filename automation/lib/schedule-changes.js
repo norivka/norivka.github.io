@@ -48,12 +48,13 @@ function scheduleChangeKind(previous, next, today) {
     const changed = changedScheduleDates(before, after);
     if (changed.length === 0) return null;
     if (after.length === 0) return 'cancelled';
-    if (before.length === 0) return 'published';
-
-    // Publishing tomorrow is still a publication when today's schedule exists.
     const previousDates = new Set(before.map(day => day.date));
-    if (changed.every(date => !previousDates.has(date))) return 'published';
-    return 'changed';
+    if (changed.some(date => previousDates.has(date))) return 'changed';
+
+    // Advance the Kyiv calendar date, including across DST and year boundaries.
+    const tomorrow = new Date(today + 'T00:00:00Z');
+    tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
+    return changed.includes(tomorrow.toISOString().slice(0, 10)) ? 'published' : null;
 }
 
 function addressNotice(data) {

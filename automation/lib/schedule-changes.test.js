@@ -8,10 +8,14 @@ const day = (date = '2026-11-01', outages = [{ start: 60, end: 120 }]) => ({
 const snapshot = days => scheduleSnapshot({ days });
 const kind = (before, after, today = '2026-11-01') => scheduleChangeKind(snapshot(before), snapshot(after), today);
 
-test('classifies first publication and publication of tomorrow independently of today', () => {
-    assert.equal(kind([], [day()]), 'published');
+test('only newly published intervals for the next Kyiv calendar day trigger a publication', () => {
+    assert.equal(kind([], [day()]), null);
     assert.equal(kind([day()], [day(), day('2026-11-02')]), 'published');
-    assert.equal(kind([day('2026-11-01', [])], [day()]), 'published');
+    assert.equal(kind([day('2026-11-01', [])], [day()]), null);
+    assert.equal(kind([], [day(), day('2026-11-02')]), 'published');
+    assert.equal(kind([day('2026-11-02', [])], [day('2026-11-02')]), 'published');
+    assert.equal(kind([], [day('2026-11-03')]), null);
+    assert.equal(kind([], [day('2027-01-01')], '2026-12-31'), 'published');
 });
 
 test('cancellation means no current or future planned outages remain', () => {
