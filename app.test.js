@@ -25,6 +25,8 @@ function createApp(fetch, dataBaseUrl = '', search = '') {
     const freshness = element();
     const indicator = element();
     const emergency = element();
+    const emergencyMessage = element();
+    const emergencyUpdate = element();
     const context = vm.createContext({
         AbortSignal, URLSearchParams,
         window: { location: { search }, OUTAGE_DATA_BASE_URL: dataBaseUrl },
@@ -32,7 +34,8 @@ function createApp(fetch, dataBaseUrl = '', search = '') {
         document: {
             hidden: true,
             getElementById: id => ({ content, 'dtek-notice': notice, 'data-freshness': freshness,
-                'schedule-update': indicator, 'yasno-emergency': emergency }[id]),
+                'schedule-update': indicator, 'yasno-emergency': emergency,
+                'yasno-emergency-message': emergencyMessage, 'yasno-emergency-update': emergencyUpdate }[id]),
             createElement: element,
             addEventListener() {}, querySelectorAll: () => []
         }
@@ -40,7 +43,7 @@ function createApp(fetch, dataBaseUrl = '', search = '') {
     for (const script of ['schedule-source.js', 'app.js']) {
         vm.runInContext(fs.readFileSync(path.join(__dirname, script), 'utf8'), context);
     }
-    return { context, content, notice, freshness, indicator, emergency };
+    return { context, content, notice, freshness, indicator, emergency, emergencyMessage, emergencyUpdate };
 }
 
 const response = data => ({ ok: true, json: async () => data });
@@ -153,10 +156,10 @@ for (const todayStatus of ['EmergencyShutdowns', 'ScheduleApplies', undefined]) 
         const data = { ...schedule, lastUpdate: '2026-11-01T06:01:00Z',
             today: { status: todayStatus }, tomorrow: { status: 'EmergencyShutdowns' } };
         const { context, notice, emergency } = createApp(async url => response(
-            url.includes('dtek-address') ? warning : url.includes('dtek-outages') ? { ...schedule, group: 'GPV13.1' } : data));
+            url.includes('dtek-address') ? {} : url.includes('dtek-outages') ? { ...schedule, group: 'GPV13.1' } : data));
         await settle();
         assert.equal(emergency.hidden, todayStatus !== 'EmergencyShutdowns');
-        assert.equal(notice.hidden, false);
+        assert.equal(notice.hidden, true);
         data.lastUpdate = schedule.lastUpdate;
         await vm.runInContext('loadSchedule()', context);
         assert.equal(emergency.hidden, true);
@@ -167,15 +170,28 @@ test('empty Yasno emergency shows DTEK intervals on first visit and keeps their 
     const now = Date.now();
     const dtek = { group: 'GPV13.1', lastUpdate: new Date(now - 20 * 60000).toISOString(),
         days: [{ date: new Date(now).toISOString(), outages: [{ start: 60, end: 120 }] }] };
-    const yasno = { ...schedule, lastUpdate: new Date(now).toISOString(), today: { status: 'EmergencyShutdowns' } };
-    const { context, emergency, content, indicator, freshness } = createApp(async url => response(
-        url.includes('dtek-address') ? warning : url.includes('dtek-outages') ? dtek : yasno));
+    const yasno = { ...schedule, lastUpdate: new Date(now).toISOString(), today: { status: 'EmergencyShutdowns' },
+        schedules: { '13.1': { updatedOn: '2026-11-30T09:14:16Z' } } };
+    let address = {};
+    const { context, emergency, emergencyMessage, emergencyUpdate, notice, content, indicator, freshness } = createApp(async url => response(
+        url.includes('dtek-address') ? address : url.includes('dtek-outages') ? dtek : yasno));
     await settle();
     assert.equal(emergency.hidden, false);
-    assert.match(emergency.textContent, /попередній графік/);
+    assert.equal(emergencyMessage.textContent, '⚠️ ЯСНО повідомляє про екстрені відключення.');
+    assert.equal(emergencyUpdate.hidden, false);
+    assert.match(emergencyUpdate.textContent, /^Інформацію оновлено: .*11:14:16$/);
     assert.match(content.innerHTML, /01:00 — 02:00/);
     assert.match(indicator.textContent, /\(ДТЕК\)$/);
     assert.equal(freshness.hidden, false);
+    address = warning;
+    await vm.runInContext('loadSchedule()', context);
+    assert.equal(notice.hidden, false);
+    assert.equal(emergency.hidden, true);
+    assert.match(content.innerHTML, /01:00 — 02:00/);
+    address = {};
+    await vm.runInContext('loadSchedule()', context);
+    assert.equal(notice.hidden, true);
+    assert.equal(emergency.hidden, false);
     yasno.today.status = 'ScheduleApplies';
     await vm.runInContext('loadSchedule()', context);
     assert.equal(emergency.hidden, true);
@@ -190,8 +206,8 @@ test('a new visitor sees the retained Yasno intervals; expired or reassigned int
     ] };
     const yasno = { ...schedule, lastUpdate: date, days: [{ date, outages: [] }],
         today: { status: 'EmergencyShutdowns' }, previousSchedule: { source: 'yasno', schedule: retained } };
-    const { context, emergency, content, indicator } = createApp(async url => response(
-        url.includes('dtek-address') ? warning : url.includes('dtek-outages') ? { ...schedule, group: null } : yasno));
+    const { context, emergency, emergencyMessage, emergencyUpdate, content, indicator } = createApp(async url => response(
+        url.includes('dtek-address') ? {} : url.includes('dtek-outages') ? { ...schedule, group: null } : yasno));
     await settle();
     assert.match(content.innerHTML, /05:00 — 06:00/);
     assert.doesNotMatch(content.innerHTML, /01:00 — 02:00|🔴/);
@@ -200,7 +216,8 @@ test('a new visitor sees the retained Yasno intervals; expired or reassigned int
     await vm.runInContext('loadSchedule()', context);
     assert.doesNotMatch(content.innerHTML, /05:00 — 06:00/);
     assert.equal(emergency.hidden, false);
-    assert.doesNotMatch(emergency.textContent, /попередній/);
+    assert.equal(emergencyMessage.textContent, '⚠️ Екстрені відключення');
+    assert.equal(emergencyUpdate.hidden, true);
 });
 
 test('staleness warns only for the active schedule at the 15-minute boundary without a prefix', async () => {
@@ -220,6 +237,23 @@ test('staleness warns only for the active schedule at the 15-minute boundary wit
     assert.equal(freshness.hidden, true);
     assert.doesNotMatch(noticeText(notice), /Дані не оновлювалися/);
 
+});
+
+test('the freshness note appears once at the bottom of the last visible schedule day', async () => {
+    const data = { ...schedule, days: [
+        { date: '2026-11-01', isToday: true, outages: [{ start: 60, end: 120 }] },
+        { date: '2026-11-02', isToday: false, outages: [{ start: 180, end: 240 }] },
+    ] };
+    const { context, content } = createApp(async url => response(url.includes('dtek-address') ? {} : data));
+    await settle();
+    for (const lastInterval of ['03:00 — 04:00', '01:00 — 02:00']) {
+        const sections = content.innerHTML.split('<div class="day-section">');
+        assert.ok(sections.at(-1).includes(lastInterval));
+        assert.match(sections.at(-1), /<p id="data-freshness"[^>]*><\/p><\/div>$/);
+        assert.equal(content.innerHTML.match(/id="data-freshness"/g).length, 1);
+        data.days[1].outages = [];
+        await vm.runInContext('loadSchedule()', context);
+    }
 });
 
 test('temporary download failures retain the last schedule and show its actual age', async () => {
