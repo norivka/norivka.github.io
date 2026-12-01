@@ -1,16 +1,14 @@
 {
-  "checkedAt": "2026-12-01T17:48:41.827Z",
+  "checkedAt": "2026-12-01T17:54:34.349Z",
   "updated": [
-    "yasno"
+    "yasno",
+    "schedule",
+    "address"
   ],
   "errors": {
-    "address": "No CSRF token in DTEK session page (possible bot-protection page); browser: No usable data",
-    "schedule": "Could not find DisconSchedule.fact in the DTEK response (957 bytes; possible bot-protection page); browser: No usable data",
     "yasnoGroup": "Upstream HTTP 404"
   },
   "httpErrors": {
-    "address": "No CSRF token in DTEK session page (possible bot-protection page)",
-    "schedule": "Could not find DisconSchedule.fact in the DTEK response (957 bytes; possible bot-protection page)",
     "yasnoGroup": "Upstream HTTP 404"
   },
   "recovered": [],
