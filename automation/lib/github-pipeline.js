@@ -18,6 +18,16 @@ function reportSourceErrors(errors) {
     }
 }
 
+function retainEmergencyIntervals(dtek, yasno, oldDtek, oldYasno) {
+    const retained = previousEmergencySchedule(dtek, yasno, [
+        { source: 'dtek', schedule: oldDtek }, { source: 'yasno', schedule: oldYasno }, oldYasno?.previousSchedule,
+    ], new Date(yasno.lastUpdate));
+    if (retained) return { ...yasno, previousSchedule: retained };
+    if (!yasno.previousSchedule) return yasno;
+    const { previousSchedule, ...current } = yasno;
+    return current;
+}
+
 async function collectData(previous, loaders, { sleep = delay, fallback } = {}) {
     const data = { ...previous };
     const errors = {};
@@ -62,6 +72,10 @@ async function collectData(previous, loaders, { sleep = delay, fallback } = {}) 
         if (schedule?.schedules) {
             data[file] = { ...selectGroup(source, schedule, address?.group ?? null),
                 groupCheckedAt: address?.lastUpdate ?? null };
+            if (address?.secondGroup) {
+                const { group, days, today, lastUpdate } = selectGroup(source, schedule, address.secondGroup);
+                data[file].secondLine = { group, days, today, lastUpdate };
+            } else delete data[file].secondLine;
         } else if (schedule && address && Object.hasOwn(address, 'group')) {
             // A pre-migration file cannot identify which group's intervals it contains.
             data[file] = { ...schedule, days: [], group: null, ...(source === 'yasno' ? { today: null } : {}) };
@@ -70,15 +84,12 @@ async function collectData(previous, loaders, { sleep = delay, fallback } = {}) 
     const yasno = data[FILES.yasno];
     if (yasno) {
         const oldYasno = previous[FILES.yasno];
-        const retained = previousEmergencySchedule(data[FILES.schedule], yasno, [
-            { source: 'dtek', schedule: previous[FILES.schedule] },
-            { source: 'yasno', schedule: oldYasno },
-            oldYasno?.previousSchedule,
-        ], new Date(yasno.lastUpdate));
-        if (retained) data[FILES.yasno] = { ...yasno, previousSchedule: retained };
-        else if (yasno.previousSchedule) {
-            data[FILES.yasno] = { ...yasno };
-            delete data[FILES.yasno].previousSchedule;
+        const dtek = data[FILES.schedule];
+        const oldDtek = previous[FILES.schedule];
+        data[FILES.yasno] = retainEmergencyIntervals(dtek, yasno, oldDtek, oldYasno);
+        if (yasno.secondLine) {
+            data[FILES.yasno].secondLine = retainEmergencyIntervals(dtek?.secondLine, yasno.secondLine,
+                oldDtek?.secondLine, oldYasno?.secondLine);
         }
     }
     return { data, errors, updated, httpErrors, recovered };

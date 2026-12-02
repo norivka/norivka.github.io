@@ -7,7 +7,7 @@ const DTEK_USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/5
 
 const DTEK_PAGE = 'https://www.dtek-dnem.com.ua/ua/shutdowns/';
 const YASNO = 'https://app.yasno.ua/api/blackout-service/public/shutdowns/regions/3/dsos/301/planned-outages';
-const YASNO_ADDRESS = 'https://app.yasno.ua/api/blackout-service/public/shutdowns/addresses/v2/group?regionId=3&cityId=377&streetId=9467&houseId=324452&dsoId=301';
+const YASNO_ADDRESS = 'https://app.yasno.ua/api/blackout-service/public/shutdowns/addresses/v2/';
 
 // Bound decoded bodies, including chunked/compressed responses.
 export async function readBody(response: Response, limit = 2 * 1024 * 1024): Promise<string> {
@@ -96,13 +96,39 @@ export async function fetchYasno(now = new Date()) {
     return yasno.processYasnoData(JSON.parse(text), now);
 }
 
-export async function fetchYasnoGroup(now = new Date()) {
-    const response = await request(YASNO_ADDRESS, { headers: { Accept: 'application/json' } });
-    const { group, subgroup } = JSON.parse(await readBody(response));
+async function yasnoAddressLookup(path: string, params: Record<string, string>) {
+    const url = new URL(path, YASNO_ADDRESS);
+    url.search = new URLSearchParams({ regionId: '3', dsoId: '301', ...params }).toString();
+    const response = await request(url.href, { headers: { Accept: 'application/json' } });
+    return JSON.parse(await readBody(response));
+}
+
+async function yasnoAddressId(path: string, value: string, parent: Record<string, string> = {}) {
+    const entries = await yasnoAddressLookup(path, { ...parent, query: value });
+    const matches = Array.isArray(entries) ? entries.filter(entry => entry?.value === value) : [];
+    if (matches.length !== 1 || !Number.isSafeInteger(matches[0].id) || matches[0].id <= 0) {
+        throw new Error(`Cannot resolve a unique Yasno address ID in ${path} for "${value}"`);
+    }
+    return String(matches[0].id);
+}
+
+async function yasnoLineGroup(cityId: string, streetId: string, house: string) {
+    const houseId = await yasnoAddressId('houses', house, { cityId, streetId });
+    const { group, subgroup } = await yasnoAddressLookup('group', { cityId, streetId, houseId });
     if (![group, subgroup].every(n => Number.isSafeInteger(n) && n > 0)) {
         throw new Error('Invalid Yasno address group');
     }
-    return { group: `${group}.${subgroup}`, lastUpdate: now.toISOString() };
+    return `${group}.${subgroup}`;
+}
+
+export async function fetchYasnoGroup(now = new Date()) {
+    const cityId = await yasnoAddressId('cities', 'с. Любимівка');
+    const streetId = await yasnoAddressId('streets', 'вул. Центральна', { cityId });
+    const [group, secondGroup] = await Promise.all([
+        yasnoLineGroup(cityId, streetId, '1 ввод 1'),
+        yasnoLineGroup(cityId, streetId, '1 ввод 2'),
+    ]);
+    return { group, secondGroup, lastUpdate: now.toISOString() };
 }
 
 // Runs the production HTTP providers without storage, notifications or browser fallback.

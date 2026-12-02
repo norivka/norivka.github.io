@@ -20,7 +20,7 @@ test('each provider follows its own address lookup when only assignments change'
     const first = await collectData({}, {
         schedule: () => processData('DisconSchedule.fact = ' + JSON.stringify({ data: dtek, today: timestamp }), now),
         address: () => house(['GPV1.1', 'GPV13.1']), yasno: () => processYasnoData(yasno, now),
-        yasnoGroup: () => ({ group: '13.1', lastUpdate: now.toISOString() }),
+        yasnoGroup: () => ({ group: '13.1', secondGroup: '1.1', lastUpdate: now.toISOString() }),
     });
     const second = await collectData(first.data, { address: () => house(['13.1']),
         yasnoGroup: () => ({ group: '1.1', lastUpdate: now.toISOString() }) });
@@ -34,6 +34,8 @@ test('each provider follows its own address lookup when only assignments change'
             assert.deepEqual(result.data[file].days[0].outages, [{ start, end: start + 60 }]);
             assert.deepEqual(result.data[file].schedules, schedules);
         }
+        assert.deepEqual(first.data[file].secondLine.days[0].outages, [{ start: secondStart, end: secondStart + 60 }]);
+        assert.equal(second.data[file].secondLine, undefined);
         assert.deepEqual(missing.data[file].days, []);
         assert.equal(missing.data[file].group, null);
         assert.deepEqual(missing.data[file].schedules, schedules);
@@ -52,9 +54,9 @@ test('publishes the last usable schedule through repeated empty Yasno emergency 
     const now = new Date(date + 'T12:00:00Z');
     const next = new Date(date + 'T12:06:00Z');
     const group = '13.1';
-    const load = (status, time) => processYasnoData({ [group]: { today: { date, status,
-        slots: [{ type: 'Definite', start: 60, end: 120 }] } } }, time, group);
-    const saved = await collectData({}, { yasno: () => load('ScheduleApplies', now), yasnoGroup: () => ({ group }) });
+    const entry = (status, start) => ({ today: { date, status, slots: [{ type: 'Definite', start, end: start + 60 }] } });
+    const load = (status, time) => processYasnoData({ [group]: entry(status, 60), '18.1': entry(status, 180) }, time, group);
+    const saved = await collectData({}, { yasno: () => load('ScheduleApplies', now), yasnoGroup: () => ({ group, secondGroup: '18.1' }) });
     const loaders = { yasno: () => load('EmergencyShutdowns', next) };
     const first = await collectData(saved.data, loaders);
     const second = await collectData(JSON.parse(JSON.stringify(first.data)), loaders);
@@ -65,6 +67,8 @@ test('publishes the last usable schedule through repeated empty Yasno emergency 
         assert.deepEqual(yasno.previousSchedule, { source: 'yasno', schedule: {
             group, lastUpdate: now.toISOString(), days: saved.data['outages.json'].days,
         } });
+        assert.equal(yasno.secondLine.previousSchedule.schedule.group, '18.1');
+        assert.deepEqual(yasno.secondLine.previousSchedule.schedule.days[0].outages, [{ start: 180, end: 240 }]);
     }
     const resumed = await collectData(second.data, { yasno: () => load('ScheduleApplies', next) });
     assert.equal(resumed.data['outages.json'].previousSchedule, undefined);

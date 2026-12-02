@@ -17,12 +17,14 @@ function processAddressData(response, now = new Date()) {
         throw new Error('Invalid DTEK address response: expected fields for house 1');
     }
 
+    const reasons = typeof address.sub_type_reason === 'object' ? address.sub_type_reason : null;
     return {
         source: 'DTEK',
         lastUpdate: now.toISOString(),
         ...(typeof response.updateTimestamp === 'string' && response.updateTimestamp.trim()
             ? { sourceUpdate: response.updateTimestamp.trim() } : {}),
-        group: normalizeGroup(typeof address.sub_type_reason === 'object' ? address.sub_type_reason?.[0] : null),
+        group: normalizeGroup(reasons?.[0]),
+        secondGroup: normalizeGroup(reasons?.[1]),
         sub_type: (address.sub_type ?? '').trim(),
         start_date: (address.start_date ?? '').trim(),
         end_date: (address.end_date ?? '').trim()

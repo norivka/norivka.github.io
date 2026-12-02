@@ -21,6 +21,7 @@ function element() {
 
 function createApp(fetch, dataBaseUrl = '', search = '') {
     const content = element();
+    const secondContent = element();
     const notice = element();
     const freshness = element();
     const indicator = element();
@@ -33,7 +34,7 @@ function createApp(fetch, dataBaseUrl = '', search = '') {
         fetch, console: { error() {} }, setInterval() {}, clearInterval() {},
         document: {
             hidden: true,
-            getElementById: id => ({ content, 'dtek-notice': notice, 'data-freshness': freshness,
+            getElementById: id => ({ content, 'second-line-content': secondContent, 'dtek-notice': notice, 'data-freshness': freshness,
                 'schedule-update': indicator, 'yasno-emergency': emergency,
                 'yasno-emergency-message': emergencyMessage, 'yasno-emergency-update': emergencyUpdate }[id]),
             createElement: element,
@@ -43,7 +44,7 @@ function createApp(fetch, dataBaseUrl = '', search = '') {
     for (const script of ['schedule-source.js', 'app.js']) {
         vm.runInContext(fs.readFileSync(path.join(__dirname, script), 'utf8'), context);
     }
-    return { context, content, notice, freshness, indicator, emergency, emergencyMessage, emergencyUpdate };
+    return { context, content, secondContent, notice, freshness, indicator, emergency, emergencyMessage, emergencyUpdate };
 }
 
 const response = data => ({ ok: true, json: async () => data });
@@ -294,7 +295,7 @@ test('temporary download failures retain the last schedule and show its actual a
     assert.match(freshness.textContent, /понад 15 хвилин/);
 });
 
-test('shows a single address-selected schedule and skips providers with an unresolved group', async () => {
+test('shows the address-selected schedule and skips providers with an unresolved group', async () => {
     const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
     assert.doesNotMatch(html, /Нові графіки|Старі графіки|id="old-content"/);
     const dtek = { lastUpdate: '2026-11-01T08:00:00Z', days: [], group: null,
@@ -319,5 +320,24 @@ test('shows a single address-selected schedule and skips providers with an unres
 test('renders one update footer after the schedule inside the white container', () => {
     const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
     assert.equal(html.match(/id="(?:old-)?schedule-update"/g)?.length, 1);
-    assert.match(html, /id="content"[^>]*>[^<]*<\/div>\s*<footer id="schedule-update"[^>]*><\/footer>\s*<\/div>\s*<div class="notification-panel">/);
+    assert.match(html, /Лінія 1<\/h2>\s*<div id="content"[\s\S]*Лінія 2<\/h2>\s*<div id="second-line-content"[^>]*>[^<]*<\/div>\s*<footer id="schedule-update"[^>]*><\/footer>/);
+});
+
+test('renders distinct line intervals and a shared update time, freshness note and emergency notice', async () => {
+    const day = start => ({ date: '2026-12-02', isToday: true, outages: [{ start, end: start + 60 }] });
+    const yasno = { ...schedule, days: [day(60)], secondLine: { ...schedule, group: '18.1', days: [day(180)] } };
+    const { context, content, secondContent, emergency, indicator } = createApp(async url =>
+        response(url.includes('data/outages') ? yasno : {}));
+    await settle();
+    assert.match(content.innerHTML, /01:00 — 02:00/);
+    assert.doesNotMatch(content.innerHTML, /03:00 — 04:00|data-freshness/);
+    assert.match(secondContent.innerHTML, /03:00 — 04:00/);
+    assert.doesNotMatch(secondContent.innerHTML, /01:00 — 02:00/);
+    assert.match(secondContent.innerHTML, /data-freshness/);
+    assert.equal(indicator.textContent, 'Останнє оновлення: 01.11, 08:00 (ЯСНО)');
+    yasno.secondLine.today = { status: 'EmergencyShutdowns' };
+    yasno.secondLine.days = [];
+    await vm.runInContext('loadSchedule()', context);
+    assert.equal(emergency.hidden, false);
+    assert.doesNotMatch(secondContent.innerHTML, /01:00 — 02:00/);
 });

@@ -43,7 +43,8 @@ test('only house 1 and requested fields are published, with independent timestam
         data: { '1': { ...address, type: '2', sub_type_reason: ['GPV13.1', 'GPV3.2'] },
             '2': { ...address, sub_type_reason: ['GPV1.1'] }, '16': {} }
     }, now), {
-        source: 'DTEK', lastUpdate: now.toISOString(), sourceUpdate: '08:31 01.11.2026', group: 'GPV13.1', ...address
+        source: 'DTEK', lastUpdate: now.toISOString(), sourceUpdate: '08:31 01.11.2026',
+        group: 'GPV13.1', secondGroup: 'GPV3.2', ...address
     });
     assert.throws(() => processAddressData({ data: { '2': address } }), /house 1/);
 });
