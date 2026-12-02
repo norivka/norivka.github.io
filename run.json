@@ -1,13 +1,19 @@
 {
-  "checkedAt": "2026-12-02T14:12:39.787Z",
+  "checkedAt": "2026-12-02T14:18:34.409Z",
   "updated": [
     "yasno",
-    "schedule",
     "yasnoGroup",
+    "schedule",
     "address"
   ],
   "errors": {},
-  "httpErrors": {},
-  "recovered": [],
+  "httpErrors": {
+    "schedule": "Upstream HTTP 403",
+    "address": "Upstream HTTP 403"
+  },
+  "recovered": [
+    "schedule",
+    "address"
+  ],
   "notify": true
 }
