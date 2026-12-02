@@ -19,10 +19,10 @@
     }
   ],
   "address": {
-    "sub_type": "",
-    "start_date": "",
-    "end_date": ""
+    "sub_type": "Екстренні відключення (Аварійне без застосування графіку погодинних відключень)",
+    "start_date": "22:09 01.12.2026",
+    "end_date": "06:09 02.12.2026"
   },
   "addressNotificationVersion": 1,
-  "revision": "1d139847-a194-4b8e-8747-9bed0f9154ae"
+  "revision": "57d9cd7d-a085-4a28-8eb8-ca86d7a89db3"
 }
