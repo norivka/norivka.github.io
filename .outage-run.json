@@ -1,19 +1,17 @@
 {
-  "checkedAt": "2026-12-03T14:42:46.083Z",
+  "checkedAt": "2026-12-03T14:48:36.930Z",
   "updated": [
     "yasno",
-    "yasnoGroup",
-    "schedule",
-    "address"
+    "yasnoGroup"
   ],
-  "errors": {},
-  "httpErrors": {
-    "address": "Upstream HTTP 403",
-    "schedule": "Upstream HTTP 403"
+  "errors": {
+    "schedule": "Upstream HTTP 403; browser: Could not find DisconSchedule.fact in the DTEK response (914 bytes; possible bot-protection page)",
+    "address": "Upstream HTTP 403; browser: page.evaluate: Error: No CSRF token in browser session\n    at eval (eval at evaluate (:370:30), <anonymous>:3:30)\n    at UtilityScript.evaluate (<anonymous>:372:16)\n    at UtilityScript.<anonymous> (<anonymous>:1:44)"
   },
-  "recovered": [
-    "schedule",
-    "address"
-  ],
+  "httpErrors": {
+    "schedule": "Upstream HTTP 403",
+    "address": "Upstream HTTP 403"
+  },
+  "recovered": [],
   "notify": true
 }
