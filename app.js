@@ -60,54 +60,49 @@ function getCurrentTime() {
     return minutes;
 }
 
-function renderSchedule(content, data, previous, showFreshness) {
-    
+const dayTitleFormat = new Intl.DateTimeFormat('uk-UA', {
+    timeZone: 'Europe/Kyiv', weekday: 'long', day: 'numeric', month: 'long'
+});
+const noSchedule = '<div class="status warning">Інформація щодо графіків відсутня</div>';
+
+function renderIntervals(day, previous, currentMinutes) {
+    if (!day.outages.length) return noSchedule;
+    return day.outages.map(outage => {
+        const isActive = !previous && day.isToday && currentMinutes >= outage.start && currentMinutes < outage.end;
+        const activeStyle = isActive ? ' style="border-left-color: #ff6b6b; background: #fff5f5;"' : '';
+        return `<div class="outage-item"${activeStyle}>
+            <div class="outage-time">${isActive ? '🔴 ' : ''}${formatTime(outage.start)} — ${formatTime(outage.end)}</div>
+            <div class="outage-duration">Тривалість: ${calculateDuration(outage.start, outage.end)}</div>
+        </div>`;
+    }).join('');
+}
+
+function renderSchedule(lines) {
     const currentMinutes = getCurrentTime();
-    const freshnessNote = showFreshness ? '<p id="data-freshness" role="status" hidden></p>' : '';
-    const days = data?.days.filter(day => day.isToday || day.outages.length);
-    let html = '';
-
-    // Check if there's valid data to display
-    if (!data) {
-        html = '<div class="status warning">Не вдалося визначити графік для черги цієї адреси.</div>';
-    } else if (!days.length) {
-        html = `<div class="day-section"><div class="status warning">Інформація щодо графіків відсутня</div>${freshnessNote}</div>`;
-    } else {
-        days.forEach((day, index) => {
+    const byDate = new Map();
+    let undated = '';
+    for (const [index, { schedule, previous }] of lines.entries()) {
+        const days = schedule?.days.filter(day => day.isToday || day.outages.length);
+        const label = `Лінія ${index + 1}`;
+        if (!days?.length) {
+            const warning = schedule ? noSchedule
+                : '<div class="status warning">Не вдалося визначити графік для черги цієї адреси.</div>';
+            undated += `<h2 class="line-title">${label}</h2>${warning}`;
+            continue;
+        }
+        for (const day of days) {
             const date = new Date(day.date);
-            const dateStr = date.toLocaleDateString('uk-UA', {
-                timeZone: 'Europe/Kyiv',
-                weekday: 'long',
-                day: 'numeric',
-                month: 'long'
-            });
-
-            html += `<div class="day-section">`;
-            html += `<div class="day-title">${dateStr}</div>`;
-
-            if (day.outages.length === 0) {
-                html += '<div class="status warning">Інформація щодо графіків відсутня</div>';
-            } else {
-                day.outages.forEach(outage => {
-                    const isActive = !previous && day.isToday && currentMinutes >= outage.start && currentMinutes < outage.end;
-                    const activeClass = isActive ? ' style="border-left-color: #ff6b6b; background: #fff5f5;"' : '';
-                    
-                    html += `<div class="outage-item"${activeClass}>`;
-                    html += `<div class="outage-time">`;
-                    if (isActive) html += '🔴 ';
-                    html += `${formatTime(outage.start)} — ${formatTime(outage.end)}`;
-                    html += `</div>`;
-                    html += `<div class="outage-duration">Тривалість: ${calculateDuration(outage.start, outage.end)}</div>`;
-                    html += `</div>`;
-                });
-            }
-
-            if (index === days.length - 1) html += freshnessNote;
-            html += `</div>`;
-        });
+            const key = ukraineDate(date);
+            if (!byDate.has(key)) byDate.set(key, { date, html: '' });
+            byDate.get(key).html += `<h3 class="line-title">${label}</h3>${renderIntervals(day, previous, currentMinutes)}`;
+        }
     }
 
-    content.innerHTML = html;
+    const sections = [...byDate.values()].sort((a, b) => a.date - b.date)
+        .map(({ date, html }) => `<h2 class="day-title">${dayTitleFormat.format(date)}</h2>${html}`);
+    if (undated) sections.unshift(undated);
+    sections[sections.length - 1] += '<p id="data-freshness" role="status" hidden></p>';
+    return sections.map(html => `<div class="day-section">${html}</div>`).join('');
 }
 
 function formatAddressDate(value, compact = false) {
@@ -189,15 +184,8 @@ async function loadLatestSchedule() {
         return { ...(previous || selected), emergency, previous: Boolean(previous) };
     });
     yasnoEmergency = displayedLines.some(line => line.emergency);
-    const lastVisible = displayedLines[1].schedule ? 1 : 0;
-    for (const [index, line] of displayedLines.entries()) {
-        const content = document.getElementById(index === 0 ? 'content' : 'second-line-content');
-        if (!dtek && !yasno) {
-            content.innerHTML = '<div class="error">Помилка завантаження даних. Спробуйте пізніше.</div>';
-        } else {
-            renderSchedule(content, line.schedule, line.previous, index === lastVisible);
-        }
-    }
+    document.getElementById('content').innerHTML = dtek || yasno ? renderSchedule(displayedLines)
+        : '<div class="error">Помилка завантаження даних. Спробуйте пізніше.</div>';
     const footer = document.getElementById('schedule-update');
     const available = displayedLines.filter(line => line.schedule);
     footer.hidden = !available.length;

@@ -21,7 +21,6 @@ function element() {
 
 function createApp(fetch, dataBaseUrl = '', search = '') {
     const content = element();
-    const secondContent = element();
     const notice = element();
     const freshness = element();
     const indicator = element();
@@ -34,7 +33,7 @@ function createApp(fetch, dataBaseUrl = '', search = '') {
         fetch, console: { error() {} }, setInterval() {}, clearInterval() {},
         document: {
             hidden: true,
-            getElementById: id => ({ content, 'second-line-content': secondContent, 'dtek-notice': notice, 'data-freshness': freshness,
+            getElementById: id => ({ content, 'dtek-notice': notice, 'data-freshness': freshness,
                 'schedule-update': indicator, 'yasno-emergency': emergency,
                 'yasno-emergency-message': emergencyMessage, 'yasno-emergency-update': emergencyUpdate }[id]),
             createElement: element,
@@ -44,7 +43,7 @@ function createApp(fetch, dataBaseUrl = '', search = '') {
     for (const script of ['schedule-source.js', 'app.js']) {
         vm.runInContext(fs.readFileSync(path.join(__dirname, script), 'utf8'), context);
     }
-    return { context, content, secondContent, notice, freshness, indicator, emergency, emergencyMessage, emergencyUpdate };
+    return { context, content, notice, freshness, indicator, emergency, emergencyMessage, emergencyUpdate };
 }
 
 const response = data => ({ ok: true, json: async () => data });
@@ -320,24 +319,32 @@ test('shows the address-selected schedule and skips providers with an unresolved
 test('renders one update footer after the schedule inside the white container', () => {
     const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
     assert.equal(html.match(/id="(?:old-)?schedule-update"/g)?.length, 1);
-    assert.match(html, /Лінія 1<\/h2>\s*<div id="content"[\s\S]*Лінія 2<\/h2>\s*<div id="second-line-content"[^>]*>[^<]*<\/div>\s*<footer id="schedule-update"[^>]*><\/footer>/);
+    assert.match(html, /<div id="content"[^>]*>[\s\S]*?<\/div>\s*<footer id="schedule-update"[^>]*><\/footer>\s*<\/div>/);
 });
 
-test('renders distinct line intervals and a shared update time, freshness note and emergency notice', async () => {
-    const day = start => ({ date: '2026-12-02', isToday: true, outages: [{ start, end: start + 60 }] });
-    const yasno = { ...schedule, days: [day(60)], secondLine: { ...schedule, group: '18.1', days: [day(180)] } };
-    const { context, content, secondContent, emergency, indicator } = createApp(async url =>
+test('groups line intervals by Kyiv date in chronological order and refreshes both lines', async () => {
+    const day = (date, start) => ({ date, isToday: false, outages: [{ start, end: start + 60 }] });
+    const yasno = { ...schedule, days: [day('2026-12-04', 300), day('2026-12-03T00:00:00+02:00', 60)],
+        secondLine: { ...schedule, group: '18.1', days: [day('2026-12-02T22:00:00Z', 180)] } };
+    const { context, content, emergency, indicator } = createApp(async url =>
         response(url.includes('data/outages') ? yasno : {}));
     await settle();
-    assert.match(content.innerHTML, /01:00 — 02:00/);
-    assert.doesNotMatch(content.innerHTML, /03:00 — 04:00|data-freshness/);
-    assert.match(secondContent.innerHTML, /03:00 — 04:00/);
-    assert.doesNotMatch(secondContent.innerHTML, /01:00 — 02:00/);
-    assert.match(secondContent.innerHTML, /data-freshness/);
+    const sections = content.innerHTML.split('<div class="day-section">').slice(1);
+    assert.equal(sections.length, 2);
+    assert.deepEqual(sections[0].match(/<(?:h[23]|div) class="(?:day-title|line-title|outage-time)">([^<]+)/g), [
+        '<h2 class="day-title">четвер, 3 грудня',
+        '<h3 class="line-title">Лінія 1', '<div class="outage-time">01:00 — 02:00',
+        '<h3 class="line-title">Лінія 2', '<div class="outage-time">03:00 — 04:00',
+    ]);
+    assert.match(sections[1], /4 грудня[\s\S]*Лінія 1[\s\S]*05:00 — 06:00/);
+    assert.doesNotMatch(sections[1], /Лінія 2/);
+    assert.equal(content.innerHTML.match(/data-freshness/g).length, 1);
     assert.equal(indicator.textContent, 'Останнє оновлення: 01.11, 08:00 (ЯСНО)');
     yasno.secondLine.today = { status: 'EmergencyShutdowns' };
     yasno.secondLine.days = [];
+    yasno.secondLine.group = '18.2';
     await vm.runInContext('loadSchedule()', context);
     assert.equal(emergency.hidden, false);
-    assert.doesNotMatch(secondContent.innerHTML, /01:00 — 02:00/);
+    assert.doesNotMatch(content.innerHTML, /03:00 — 04:00/);
+    assert.match(content.innerHTML, /Лінія 2<\/h2><div class="status warning">Інформація щодо графіків відсутня/);
 });
