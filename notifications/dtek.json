@@ -1,10 +1,28 @@
 {
-  "days": [],
+  "days": [
+    {
+      "date": "2026-12-03",
+      "outages": [
+        {
+          "start": 240,
+          "end": 450
+        },
+        {
+          "start": 600,
+          "end": 990
+        },
+        {
+          "start": 1320,
+          "end": 1440
+        }
+      ]
+    }
+  ],
   "address": {
     "sub_type": "",
     "start_date": "",
     "end_date": ""
   },
   "addressNotificationVersion": 1,
-  "revision": "21396148-ff40-4681-97d7-aafa11bfb5ec"
+  "revision": "f297ffa7-2086-4e7c-9849-eca183515b80"
 }
