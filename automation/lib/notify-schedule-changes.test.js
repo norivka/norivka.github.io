@@ -6,8 +6,9 @@ const path = require('node:path');
 const { buildNotification: buildAtTime, sendNotification, notifyScheduleChanges } = require('./notify-schedule-changes');
 
 const now = new Date('2026-11-01T12:00:00Z');
-const buildNotification = (source, state, data, config, address = null) =>
-    buildAtTime(source, state, data, config, address, now);
+const clearAddress = { sub_type: '', start_date: '', end_date: '' };
+const buildNotification = (source, state, data, config, address = clearAddress) =>
+    buildAtTime(source, state, data, config, { lastUpdate: now.toISOString(), ...address }, now);
 
 const config = { appId: 'e90f40ee-b1b8-4d93-93a4-a7eab7e46681', siteUrl: 'https://norivka.github.io/' };
 const empty = { days: [], groups: {}, revision: 'initial' };
@@ -16,6 +17,28 @@ const schedule = {
     days: [{ date: '2026-11-02T00:00:00+02:00', isToday: false, outages: [{ start: 60, end: 120 }] }]
 };
 const repair = { sub_type: 'Аварійні ремонтні роботи', start_date: '23:16 31.10.2026', end_date: '10:50 01.11.2026' };
+
+test('address data is usable at exactly 30 minutes and requires a valid fetch timestamp', () => {
+    const data = { days: [] };
+    const atLimit = { ...repair, lastUpdate: '2026-11-01T11:30:00Z' };
+    const introduced = buildAtTime('dtek', empty, data, config, atLimit, now);
+    assert.ok(introduced.payload);
+    assert.ok(buildAtTime('dtek', introduced.state, data, config, { ...clearAddress, lastUpdate: atLimit.lastUpdate }, now).payload);
+    for (const lastUpdate of [undefined, 'invalid', '2026-11-01T11:29:59.999Z']) {
+        assert.equal(buildAtTime('dtek', empty, data, config, { ...repair, lastUpdate }, now), null);
+        assert.equal(buildAtTime('dtek', introduced.state, data, config, { ...clearAddress, lastUpdate }, now), null);
+    }
+});
+
+test('OneSignal retries stop when address data expires during backoff', async () => {
+    let time = 1000;
+    let attempts = 0;
+    await assert.rejects(sendNotification({}, 'test-key', { expiresAt: time, clock: () => time,
+        fetchImpl: async () => { attempts++; return new Response('', { status: 503 }); },
+        sleep: async ms => { time += ms; }
+    }), /address data expired/);
+    assert.equal(attempts, 1);
+});
 
 test('address push uses the provider title and puts the message and Kyiv dates in its body', () => {
     for (const sub_type of [
@@ -397,7 +420,7 @@ test('an end-time change with no eligible subscribers stays pending and is retri
     const before = { ...empty, address: repair };
     fs.writeFileSync(options.statePath, JSON.stringify(before));
     fs.writeFileSync(`${options.root}/data/dtek-outages.json`, JSON.stringify({ days: [] }));
-    fs.writeFileSync(`${options.root}/data/dtek-address.json`, JSON.stringify({ ...repair, end_date: '18:20 01.11.2026' }));
+    fs.writeFileSync(`${options.root}/data/dtek-address.json`, JSON.stringify({ ...repair, end_date: '18:20 01.11.2026', lastUpdate: now.toISOString() }));
     options.apiKey = 'test-key';
     const payloads = [];
     options.send = async payload => {

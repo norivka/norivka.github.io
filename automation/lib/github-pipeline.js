@@ -118,7 +118,7 @@ async function waitForPublication(data, siteUrl, {
 }
 
 async function notifySources({ data, updated, states, config, apiKey, acknowledge,
-    send = sendNotification, wait = waitForPublication, now = new Date() }) {
+    send = sendNotification, wait = waitForPublication, now }) {
     await wait(data, config.siteUrl);
     if (!updated.length) return {};
     const dtek = data[FILES.schedule];
@@ -134,7 +134,7 @@ async function notifySources({ data, updated, states, config, apiKey, acknowledg
         if (!notification) return {};
         if (notification.payload) {
             if (!apiKey) throw new Error('OneSignal secret is missing');
-            const result = await send(notification.payload, apiKey);
+            const result = await send(notification.payload, apiKey, { expiresAt: notification.expiresAt });
             if (!result?.delivered) throw new Error('OneSignal did not accept notification');
             console.log(`Push accepted; id=${result.id}`);
         }

@@ -14,13 +14,14 @@ test('Yasno records a today-only schedule silently even if tomorrow has an emerg
 });
 
 test('both emergency DTEK notice types send cancellation once', () => {
+    const clear = { sub_type: '', start_date: '', end_date: '', lastUpdate: new Date().toISOString() };
     for (const [sub_type, title] of [
         ['Аварійні ремонтні роботи', 'скасовано аварійні відключення'],
         ['Екстрені відключення', 'скасовано екстрені відключення'],
     ]) {
         const appeared = buildNotification('dtek', empty, { days: [] }, config,
-            { sub_type, start_date: '', end_date: '' });
-        const removed = buildNotification('dtek', appeared.state, { days: [] }, config);
+            { ...clear, sub_type });
+        const removed = buildNotification('dtek', appeared.state, { days: [] }, config, clear);
         assert.equal(removed.payload.contents.uk, title);
         assert.equal(buildNotification('dtek', removed.state, { days: [] }, config), null);
     }

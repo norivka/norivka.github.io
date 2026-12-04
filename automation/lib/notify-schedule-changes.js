@@ -43,7 +43,7 @@ async function waitForPublishedData(expected, siteUrl, {
 
 async function notifyScheduleChanges(source, {
     root = __dirname, apiKey = process.env.ONESIGNAL_REST_API_KEY, send = sendNotification,
-    waitForPublication = waitForPublishedData, log = console.log, now = new Date()
+    waitForPublication = waitForPublishedData, log = console.log, now
 } = {}) {
     if (!Object.hasOwn(scheduleFiles, source)) throw new Error('Unknown schedule source');
     const config = JSON.parse(fs.readFileSync(`${root}/push-config.json`, 'utf8'));
@@ -59,16 +59,19 @@ async function notifyScheduleChanges(source, {
     const yasno = readSchedule(scheduleFiles.yasno);
     const selected = selectDisplayedSchedule(dtek, yasno);
     const address = JSON.parse(fs.readFileSync(`${root}/data/dtek-address.json`, 'utf8'));
-    const notification = buildDisplayedNotification(state, selected, config, address, now);
-    if (!notification) {
+    const build = () => buildDisplayedNotification(state, selected, config, address, now);
+    const candidate = build();
+    if (!candidate) {
         log(`No schedule changes for ${source}`);
         return;
     }
     const files = { 'dtek-address.json': address };
     if (dtek) files['dtek-outages.json'] = dtek;
     if (yasno) files['outages.json'] = yasno;
-    await waitForPublication(notification.state, config.siteUrl, { log, source: selected.source ?? source, files });
-    const result = notification.payload ? await send(notification.payload, apiKey) : null;
+    await waitForPublication(candidate.state, config.siteUrl, { log, source: selected.source ?? source, files });
+    const notification = build();
+    if (!notification) return;
+    const result = notification.payload ? await send(notification.payload, apiKey, { expiresAt: notification.expiresAt }) : null;
     if (notification.payload && !result?.delivered) {
         throw new Error('OneSignal did not accept the notification; notification remains pending');
     }

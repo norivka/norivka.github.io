@@ -7,6 +7,8 @@ const SOURCES = {
     yasno: { name: 'ЯСНО', file: 'data/outages.json' }
 };
 const PUSH_SEGMENTS = ['Total Subscriptions'];
+const EMERGENCY_NOTICE = /аварійн|екстрен/iu;
+const ADDRESS_MAX_AGE_MS = 30 * 60 * 1000;
 
 function formatAddressTime(value, timeOnly = false) {
     // DTEK already supplies Kyiv wall time; do not reinterpret it as a UTC date.
@@ -27,12 +29,12 @@ function addressNotificationBody(notice) {
     return '';
 }
 
-/** @param {{sub_type: string, start_date: string, end_date: string} | null} addressData */
+/** @param {{sub_type: string, start_date: string, end_date: string, lastUpdate?: string} | null} addressData */
 function buildNotification(source, previousState, data, config, addressData = null, now = new Date()) {
     if (!Object.hasOwn(SOURCES, source)) throw new Error('Unknown schedule source');
     const previous = scheduleSnapshot(previousState);
     // An unresolved address group must not be interpreted as a schedule cancellation.
-    if (data.group === null) return composeNotification(previousState, config, addressData, { days: previous }, false, []);
+    if (data.group === null) return composeNotification(previousState, config, addressData, { days: previous }, false, [], now);
     return compareSchedule(source, previousState, previous, data, config, addressData, now);
 }
 
@@ -46,7 +48,7 @@ function buildDisplayedNotification(previousState, { source, schedule }, config,
     if (!schedule) {
         // Keep the last acknowledged intervals until a provider resolves the address again.
         const baseline = previousState.groups ? { groups: previousState.groups } : { days: previousState.days };
-        return composeNotification(previousState, config, addressData, baseline, false, []);
+        return composeNotification(previousState, config, addressData, baseline, false, [], now);
     }
     // Migrate the old per-group state using the group resolved by the selected provider.
     const key = schedule.group.replace(/^GPV/i, '');
@@ -70,20 +72,24 @@ function compareSchedule(source, previousState, previous, schedule, config, addr
     }
     const kind = scheduleChangeKind(previous, days, today);
     const changed = migrating || changedScheduleDates(previous, days).length > 0;
-    return composeNotification(previousState, config, addressData, { days }, changed, kind ? [{ source, kind }] : []);
+    return composeNotification(previousState, config, addressData, { days }, changed, kind ? [{ source, kind }] : [], now);
 }
 
-function composeNotification(previousState, config, addressData, nextState, scheduleChanged, changes) {
+function composeNotification(previousState, config, addressData, nextState, scheduleChanged, changes, now) {
     const beforeNotice = addressNotice(previousState.address);
-    const nextNotice = addressNotice(addressData);
+    const reportedNotice = addressNotice(addressData);
+    const emergencyRemoved = EMERGENCY_NOTICE.test(beforeNotice.sub_type) && !isNotifiableAddressNotice(reportedNotice);
+    const emergency = emergencyRemoved || EMERGENCY_NOTICE.test(reportedNotice.sub_type);
+    const fetchedAt = Date.parse(addressData?.lastUpdate);
+    const expiresAt = fetchedAt + ADDRESS_MAX_AGE_MS;
+    const deferAddress = emergency && !(fetchedAt <= now && now <= expiresAt);
+    const nextNotice = deferAddress ? beforeNotice : reportedNotice;
     const isRepair = /^аварійні ремонтні роботи$/iu.test(nextNotice.sub_type);
     // Older states silently acknowledged non-emergency notices. Deliver a current
     // notice once under the expanded policy, keeping failed sends pending.
-    const pendingNotice = previousState.addressNotificationVersion !== 1 &&
+    const pendingNotice = !deferAddress && previousState.addressNotificationVersion !== 1 &&
         isNotifiableAddressNotice(nextNotice) && !isRepair && !isStabilizationNotice(nextNotice);
-    const emergencyRemoved = /аварійн|екстрен/iu.test(beforeNotice.sub_type) &&
-        !isNotifiableAddressNotice(nextNotice);
-    const noticeKind = emergencyRemoved ? 'removed' :
+    const noticeKind = !deferAddress && emergencyRemoved ? 'removed' :
         pendingNotice ? 'appeared' : addressChangeKind(beforeNotice, nextNotice);
     if (!scheduleChanged && JSON.stringify(beforeNotice) === JSON.stringify(nextNotice) && !pendingNotice) return null;
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(config.appId)) {
@@ -119,7 +125,9 @@ function composeNotification(previousState, config, addressData, nextState, sche
     const url = new URL(config.siteUrl);
     if (url.protocol !== 'https:') throw new Error('Notification URL must use HTTPS');
     return {
-        state: { ...nextState, address: nextNotice, addressNotificationVersion: 1, revision: id },
+        state: { ...nextState, address: nextNotice,
+            addressNotificationVersion: deferAddress ? previousState.addressNotificationVersion : 1, revision: id },
+        ...(noticeKind && emergency ? { expiresAt } : {}),
         // Acknowledge every change so reappearance can trigger a new notification.
         payload: !changes.length && !noticeKind ? null : {
             app_id: config.appId,
@@ -135,8 +143,11 @@ function composeNotification(previousState, config, addressData, nextState, sche
     };
 }
 
-async function sendNotification(payload, apiKey, { fetchImpl = fetch, sleep = delay } = {}) {
+async function sendNotification(payload, apiKey, { fetchImpl = fetch, sleep = delay, expiresAt, clock = Date.now } = {}) {
     for (let attempt = 0; attempt < 3; attempt++) {
+        if (expiresAt !== undefined && clock() > expiresAt) {
+            throw new Error('DTEK address data expired before delivery; notification remains pending');
+        }
         let response;
         try {
             response = await fetchImpl('https://api.onesignal.com/notifications?c=push', {

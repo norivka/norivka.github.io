@@ -156,6 +156,7 @@ test('Yasno failure preserves its data and does not prevent DTEK publication and
     let published = false;
     const accepted = [];
     const errors = await notifySources({ ...result, states: { dtek: initial }, config, apiKey: 'test',
+        now: new Date(address.lastUpdate),
         wait: async data => { assert.deepEqual(data, result.data); published = true; },
         send: async () => { assert.equal(published, true); return { delivered: true, id: 'accepted' }; },
         acknowledge: async source => { accepted.push(source); },
@@ -186,6 +187,38 @@ test('publication verification rejects old fetch timestamps and retries until al
     assert.equal(time, 10);
 });
 
+test('emergency address changes require a fresh address fetch even when a newer schedule is published', async t => {
+    const threshold = 30 * 60 * 1000;
+    const lastUpdate = address.lastUpdate;
+    t.mock.timers.enable({ apis: ['Date'], now: Date.parse(lastUpdate) + threshold });
+    for (const sub_type of ['Екстрені відключення', 'Аварійні ремонтні роботи']) {
+        const active = { ...address, sub_type };
+        for (const [before, reported] of [[address, active], [active, address]]) {
+            t.mock.timers.setTime(Date.parse(lastUpdate) + threshold);
+            const states = { dtek: { ...initial, address: before } };
+            const data = { 'dtek-address.json': reported, 'outages.json': { group: '13.1',
+                lastUpdate: new Date().toISOString(), days: [{ date: '2026-11-06', outages: [{ start: 0, end: 60 }] }] } };
+            const sent = [];
+            const options = { data, states, config, apiKey: 'test', updated: ['yasno'],
+                wait: async () => t.mock.timers.tick(1),
+                send: async payload => { sent.push(payload.contents.uk); return { delivered: true }; },
+                acknowledge: async (key, state) => { states[key] = state; } };
+            assert.deepEqual(await notifySources(options), {});
+            assert.deepEqual(sent, ['нові графіки відключень']);
+            assert.equal(states.dtek.address.sub_type, before.sub_type);
+            assert.deepEqual(await notifySources(options), {});
+            assert.equal(sent.length, 1);
+
+            data['dtek-address.json'] = { ...reported, lastUpdate: new Date().toISOString() };
+            assert.deepEqual(await notifySources(options), {});
+            assert.equal(sent[1], reported.sub_type.toLowerCase() ||
+                (sub_type === 'Екстрені відключення' ? 'скасовано екстрені відключення' : 'скасовано аварійні відключення'));
+            assert.deepEqual(await notifySources(options), {});
+            assert.equal(sent.length, 2);
+        }
+    }
+});
+
 test('no push occurs before publication and failed sends keep their previous revision', async () => {
     const data = { 'dtek-outages.json': empty, 'dtek-address.json': { ...address, sub_type: 'Екстрені відключення' },
         'outages.json': { ...empty, today: { status: 'EmergencyShutdowns' } } };
@@ -193,6 +226,7 @@ test('no push occurs before publication and failed sends keep their previous rev
     const accepted = [];
     let published = false;
     const options = { data, states, updated: ['address', 'yasno'], config, apiKey: 'test',
+        now: new Date(address.lastUpdate),
         wait: async () => { published = true; },
         send: async payload => {
             assert.equal(published, true);
@@ -249,11 +283,13 @@ test('accepted push followed by failed state persistence retries with the same i
     const data = { 'dtek-outages.json': empty, 'dtek-address.json': { ...address, sub_type: 'Екстрені відключення' } };
     const keys = [];
     const options = { data, states, updated: ['address'], config, apiKey: 'test', wait: async () => {},
+        now: new Date(address.lastUpdate),
         send: async payload => { keys.push(payload.idempotency_key); return { delivered: true, id: 'accepted' }; },
         acknowledge: async () => { throw new Error('git push failed'); },
     };
     assert.deepEqual(await notifySources(options), { dtek: 'git push failed' });
     data['dtek-address.json'].lastUpdate = '2026-11-05T01:00:00Z';
+    options.now = new Date(data['dtek-address.json'].lastUpdate);
     options.acknowledge = async (source, state) => { states[source] = state; };
     assert.deepEqual(await notifySources(options), {});
     assert.equal(keys.length, 2);
