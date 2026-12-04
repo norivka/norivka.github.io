@@ -1,5 +1,5 @@
 {
-  "checkedAt": "2026-12-04T12:00:47.574Z",
+  "checkedAt": "2026-12-04T12:06:41.435Z",
   "updated": [
     "yasno",
     "yasnoGroup",
@@ -8,8 +8,8 @@
   ],
   "errors": {},
   "httpErrors": {
-    "schedule": "Could not find DisconSchedule.fact in the DTEK response (212 bytes; possible bot-protection page)",
-    "address": "No CSRF token in DTEK session page (possible bot-protection page)"
+    "schedule": "Upstream HTTP 403",
+    "address": "Upstream HTTP 403"
   },
   "recovered": [
     "schedule",
