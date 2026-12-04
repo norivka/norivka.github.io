@@ -20,13 +20,30 @@
           "end": 1440
         }
       ]
+    },
+    {
+      "date": "2026-12-05",
+      "outages": [
+        {
+          "start": 0,
+          "end": 270
+        },
+        {
+          "start": 420,
+          "end": 810
+        },
+        {
+          "start": 960,
+          "end": 1350
+        }
+      ]
     }
   ],
   "address": {
-    "sub_type": "Аварійні ремонтні роботи",
-    "start_date": "04:26 04.12.2026",
-    "end_date": "18:30 04.12.2026"
+    "sub_type": "",
+    "start_date": "",
+    "end_date": ""
   },
   "addressNotificationVersion": 1,
-  "revision": "3aeebc50-a57b-47e0-aea4-c9c3bc18c69b"
+  "revision": "640df7d6-dfa0-4416-b275-d3dc2f75055b"
 }
