@@ -29,7 +29,7 @@ jobs:
         with:
           node-version: '24'
           package-manager-cache: false
-      - name: Prepare optional browser fallback
+      - name: Prepare Chromium dependencies for DTEK
         continue-on-error: true
         timeout-minutes: 3
         working-directory: site/automation

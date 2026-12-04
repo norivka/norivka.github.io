@@ -54,4 +54,5 @@ try {
 }
 console.log(process.argv.includes('--machine')
     ? `DTEK_BROWSER_RESULT=${JSON.stringify(report)}` : JSON.stringify(report, null, 2));
-if (report.steps.some(step => !step.ok)) process.exitCode = 1;
+// Machine-mode callers evaluate each source separately, including partial success.
+if (!process.argv.includes('--machine') && report.steps.some(step => !step.ok)) process.exitCode = 1;

@@ -18,7 +18,7 @@ jobs:
       - name: Probe DTEK in Chromium with a shared browser session
         run: |
           node --input-type=module <<'JS'
-          import { fetchDtekBrowser } from './automation/scripts/dtek-browser-fallback.mjs';
+          import { fetchDtekBrowser } from './automation/scripts/dtek-browser.mjs';
           const report = await fetchDtekBrowser();
           console.log(JSON.stringify(report, null, 2));
           if (report.steps.some(step => !step.ok)) process.exitCode = 1;

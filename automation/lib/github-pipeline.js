@@ -28,41 +28,55 @@ function retainEmergencyIntervals(dtek, yasno, oldDtek, oldYasno) {
     return current;
 }
 
-async function collectData(previous, loaders, { sleep = delay, fallback } = {}) {
+async function collectData(previous, loaders, { sleep = delay, browser } = {}) {
     const data = { ...previous };
     const errors = {};
+    const httpErrors = {};
     const updated = [];
-    await Promise.all(Object.entries(loaders).map(async ([key, load]) => {
+    const recovered = [];
+    async function collectHttp(key, load) {
         for (let attempt = 0; attempt < 3; attempt++) {
             try {
                 data[FILES[key]] = await load();
                 updated.push(key);
                 return;
             } catch (error) {
-                if (attempt === 2) errors[key] = error instanceof Error ? error.message : 'Source fetch failed';
-                else await sleep(2000 * (attempt + 1));
+                if (attempt === 2) {
+                    httpErrors[key] = error instanceof Error ? error.message : 'Source fetch failed';
+                    errors[key] = httpErrors[key];
+                } else await sleep(2000 * (attempt + 1));
             }
-        }
-    }));
-    const httpErrors = { ...errors };
-    const recovered = [];
-    const failedDtek = ['schedule', 'address'].filter(key => errors[key]);
-    if (fallback && failedDtek.length) {
-        try {
-            const report = await fallback();
-            for (const key of failedDtek) {
-                const step = report.steps?.find(step => step.name === key);
-                if (step?.ok && step.data) {
-                    data[FILES[key]] = step.data;
-                    updated.push(key);
-                    recovered.push(key);
-                    delete errors[key];
-                } else errors[key] += `; browser: ${step?.error || 'No usable data'}`;
-            }
-        } catch (error) {
-            for (const key of failedDtek) errors[key] += `; browser: ${error.message || 'Fallback failed'}`;
         }
     }
+    const dtekKeys = ['schedule', 'address'];
+    async function collectDtek() {
+        const direct = dtekKeys.filter(key => loaders[key]);
+        await Promise.all(direct.map(key => collectHttp(key, loaders[key])));
+        const needed = direct.length ? direct.filter(key => errors[key]) : dtekKeys;
+        if (!browser || !needed.length) return;
+        let report;
+        try {
+            report = await browser();
+        } catch (error) {
+            report = { steps: [{ name: 'browser', error: error.message || 'Browser failed' }] };
+        }
+        const browserError = report.steps?.find(step => step.name === 'browser')?.error;
+        for (const key of needed) {
+            const step = report.steps?.find(step => step.name === key);
+            if (step?.ok && step.data) {
+                data[FILES[key]] = step.data;
+                updated.push(key);
+                if (httpErrors[key]) recovered.push(key);
+                delete errors[key];
+            } else {
+                const detail = `browser: ${step?.error || browserError || 'No usable data'}`;
+                errors[key] = httpErrors[key] ? `${httpErrors[key]}; ${detail}` : detail;
+            }
+        }
+    }
+    await Promise.all([collectDtek(), ...Object.entries(loaders)
+        .filter(([key]) => !dtekKeys.includes(key))
+        .map(([key, load]) => collectHttp(key, load))]);
     // The address and both schedules refresh independently. Re-select even when only the address changed.
     for (const [source, file, groupFile] of [
         ['dtek', FILES.schedule, FILES.address], ['yasno', FILES.yasno, FILES.yasnoGroup],

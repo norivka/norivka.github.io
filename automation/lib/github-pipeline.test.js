@@ -76,12 +76,49 @@ test('publishes the last usable schedule through repeated empty Yasno emergency 
     assert.equal(expired.data['outages.json'].previousSchedule, undefined);
 });
 
+test('one browser session supplies both DTEK feeds while Yasno is still loading', async () => {
+    const yasno = Promise.withResolvers();
+    let sessions = 0;
+    const result = await collectData({}, { yasno: () => yasno.promise }, {
+        browser: async () => {
+            sessions++;
+            yasno.resolve(empty);
+            return { steps: [{ name: 'schedule', ok: true, data: empty }, { name: 'address', ok: true, data: address }] };
+        },
+    });
+    assert.equal(sessions, 1);
+    assert.deepEqual(result.updated.sort(), ['address', 'schedule', 'yasno']);
+    assert.deepEqual(result.httpErrors, {});
+    assert.deepEqual(result.recovered, []);
+    assert.deepEqual(result.errors, {});
+});
+
+test('browser errors keep the previous DTEK data and timestamps for only the affected feeds', async () => {
+    const previous = { 'dtek-outages.json': empty, 'dtek-address.json': address };
+    const fresh = { ...empty, lastUpdate: '2026-11-06T00:00:00Z' };
+    const partial = await collectData(previous, {}, { browser: async () => ({ steps: [
+        { name: 'schedule', ok: true, data: fresh }, { name: 'address', ok: false, error: 'No CSRF' },
+    ] }) });
+    assert.deepEqual(partial.updated, ['schedule']);
+    assert.deepEqual(partial.data, { ...previous, 'dtek-outages.json': fresh });
+    assert.deepEqual(partial.errors, { address: 'browser: No CSRF' });
+    assert.deepEqual(partial.httpErrors, {});
+
+    const failed = await collectData(previous, { yasno: () => fresh }, {
+        browser: async () => { throw new Error('Chromium unavailable'); },
+    });
+    assert.deepEqual(failed.updated, ['yasno']);
+    assert.deepEqual(failed.data, { ...previous, 'outages.json': fresh });
+    assert.deepEqual(failed.errors, { address: 'browser: Chromium unavailable', schedule: 'browser: Chromium unavailable' });
+    assert.deepEqual(failed.httpErrors, {});
+});
+
 test('one browser session recovers both failed DTEK sources after HTTP retries', async () => {
     let attempts = 0;
     let sessions = 0;
     const fail = async () => { attempts++; throw new Error('blocked'); };
     const result = await collectData({}, { schedule: fail, address: fail, yasno: async () => empty }, {
-        sleep: async () => {}, fallback: async () => {
+        sleep: async () => {}, browser: async () => {
             sessions++;
             assert.equal(attempts, 6);
             return { steps: [{ name: 'schedule', ok: true, data: empty }, { name: 'address', ok: true, data: address }] };
@@ -98,19 +135,19 @@ test('one browser session recovers both failed DTEK sources after HTTP retries',
 test('browser partial success preserves failed data and never replaces successful HTTP data', async () => {
     const fresh = { ...empty, lastUpdate: '2026-11-06T00:00:00Z' };
     const fail = async () => { throw new Error('blocked'); };
-    const fallback = async () => ({ steps: [
+    const browser = async () => ({ steps: [
         { name: 'schedule', ok: true, data: empty },
         { name: 'address', ok: false, error: 'No CSRF' },
     ] });
     const result = await collectData({ 'dtek-address.json': address }, {
         schedule: async () => fresh, address: fail,
-    }, { sleep: async () => {}, fallback });
+    }, { sleep: async () => {}, browser });
     assert.equal(result.data['dtek-outages.json'], fresh);
     assert.equal(result.data['dtek-address.json'], address);
     assert.deepEqual(result.updated, ['schedule']);
     assert.match(result.errors.address, /blocked; browser: No CSRF/);
     const partial = await collectData({ 'dtek-address.json': address }, { schedule: fail, address: fail }, {
-        sleep: async () => {}, fallback,
+        sleep: async () => {}, browser,
     });
     assert.deepEqual(partial.recovered, ['schedule']);
     assert.equal(partial.data['dtek-address.json'], address);
@@ -120,7 +157,7 @@ test('browser partial success preserves failed data and never replaces successfu
 test('browser setup failure or timeout retains data and successful Yasno update', async () => {
     const result = await collectData({ 'dtek-outages.json': empty }, {
         schedule: async () => { throw new Error('HTTP 500'); }, yasno: async () => empty,
-    }, { sleep: async () => {}, fallback: async () => { throw new Error('timeout'); } });
+    }, { sleep: async () => {}, browser: async () => { throw new Error('timeout'); } });
     assert.equal(result.data['dtek-outages.json'], empty);
     assert.deepEqual(result.updated, ['yasno']);
     assert.equal(result.errors.schedule, 'HTTP 500; browser: timeout');
@@ -131,7 +168,7 @@ test('Yasno failure alone never starts a browser', async () => {
     const result = await collectData({}, {
         schedule: async () => empty, address: async () => address,
         yasno: async () => { throw new Error('HTTP 500'); },
-    }, { sleep: async () => {}, fallback: async () => assert.fail('unexpected browser') });
+    }, { sleep: async () => {}, browser: async () => assert.fail('unexpected browser') });
     assert.deepEqual(result.recovered, []);
     assert.deepEqual(result.errors, { yasno: 'HTTP 500' });
 });

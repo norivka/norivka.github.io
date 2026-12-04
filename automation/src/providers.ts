@@ -131,7 +131,7 @@ export async function fetchYasnoGroup(now = new Date()) {
     return { group, secondGroup, lastUpdate: now.toISOString() };
 }
 
-// Runs the production HTTP providers without storage, notifications or browser fallback.
+// Runs the direct HTTP providers for the manual diagnostic workflow.
 // The same module is imported directly by Node on the GitHub runner.
 export async function diagnoseDtek(now = new Date()) {
     const steps = [];
