@@ -1,10 +1,10 @@
 {
   "source": "DTEK",
-  "lastUpdate": "2026-12-05T08:30:43.295Z",
-  "sourceUpdate": "10:20 05.12.2026",
+  "lastUpdate": "2026-12-05T08:36:45.846Z",
+  "sourceUpdate": "10:35 05.12.2026",
   "group": "GPV13.1",
-  "secondGroup": null,
-  "sub_type": "Стабілізаційне відключення (Згідно графіку погодинних відключень)",
-  "start_date": "07:15 05.12.2026",
-  "end_date": "13:30 05.12.2026"
+  "secondGroup": "GPV18.1",
+  "sub_type": "",
+  "start_date": "",
+  "end_date": ""
 }
