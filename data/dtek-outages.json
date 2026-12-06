@@ -1,6 +1,6 @@
 {
   "source": "DTEK",
-  "lastUpdate": "2026-12-06T11:18:39.199Z",
+  "lastUpdate": "2026-12-06T11:24:47.198Z",
   "schedules": {
     "1796508000": {
       "GPV1.1": {
@@ -498,37 +498,5 @@
       ]
     }
   ],
-  "groupCheckedAt": "2026-12-06T11:18:39.479Z",
-  "secondLine": {
-    "group": "GPV18.1",
-    "days": [
-      {
-        "date": "2026-12-05T22:00:00.000Z",
-        "isToday": true,
-        "outages": [
-          {
-            "start": 0,
-            "end": 90
-          },
-          {
-            "start": 300,
-            "end": 450
-          },
-          {
-            "start": 660,
-            "end": 930
-          },
-          {
-            "start": 1020,
-            "end": 1200
-          },
-          {
-            "start": 1380,
-            "end": 1440
-          }
-        ]
-      }
-    ],
-    "lastUpdate": "2026-12-06T11:18:39.199Z"
-  }
+  "groupCheckedAt": "2026-12-06T11:24:47.905Z"
 }
