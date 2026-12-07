@@ -1,5 +1,5 @@
 {
-  "lastUpdate": "2026-12-07T12:30:37.011Z",
+  "lastUpdate": "2026-12-07T12:36:41.243Z",
   "schedules": {
     "1.1": {
       "today": {
@@ -814,7 +814,7 @@
     "date": "2026-12-07T00:00:00+02:00",
     "status": "ScheduleApplies"
   },
-  "groupCheckedAt": "2026-12-07T12:30:37.011Z",
+  "groupCheckedAt": "2026-12-07T12:36:41.243Z",
   "secondLine": {
     "group": "18.1",
     "days": [
@@ -841,6 +841,6 @@
       "date": "2026-12-07T00:00:00+02:00",
       "status": "ScheduleApplies"
     },
-    "lastUpdate": "2026-12-07T12:30:37.011Z"
+    "lastUpdate": "2026-12-07T12:36:41.243Z"
   }
 }
