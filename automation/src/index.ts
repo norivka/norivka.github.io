@@ -5,6 +5,7 @@ import { DurableObject } from 'cloudflare:workers';
 export class OutageFeed extends DurableObject<Env> {}
 
 const WORKFLOW = 'https://api.github.com/repos/norivka/norivka.github.io/actions/workflows/update-outages.yml';
+const MAX_QUEUE_AGE_MS = 20 * 60 * 1000;
 
 export async function dispatchUpdate(env: Env) {
     if (String(env.SCHEDULER_ENABLED) !== 'true') return { ok: true, skipped: 'disabled' };
@@ -19,9 +20,14 @@ export async function dispatchUpdate(env: Env) {
         headers, signal: AbortSignal.timeout(20000),
     });
     if (!runs.ok) throw new Error(`GitHub workflow status HTTP ${runs.status}`);
-    const data = await runs.json() as { workflow_runs?: { status: string }[] };
+    const data = await runs.json() as { workflow_runs?: { status: string; updated_at: string }[] };
     if (!Array.isArray(data.workflow_runs)) throw new Error('Invalid GitHub workflow status response');
-    if (data.workflow_runs.some(run => run.status !== 'completed')) {
+    const staleBefore = Date.now() - MAX_QUEUE_AGE_MS;
+    const active = data.workflow_runs.some(run => {
+        if (run.status === 'queued' && Date.parse(run.updated_at) <= staleBefore) return false;
+        return run.status !== 'completed';
+    });
+    if (active) {
         console.log(JSON.stringify({ event: 'dispatch_skipped', reason: 'workflow_active' }));
         return { ok: true, skipped: 'workflow_active' };
     }

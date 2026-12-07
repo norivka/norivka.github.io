@@ -15,10 +15,25 @@ it.each(['*/6 * * * *', '*/10 * * * *', '0 * * * *'])('cron %s dispatches only t
     expect(JSON.parse(String(init?.body))).toEqual({ ref: 'main', inputs: { notify: true } });
     expect(new Headers(init?.headers).get('Authorization')).toBe('Bearer test-github');
 });
-it('skips a queued or active run rather than starting overlapping work', async () => {
-    const mock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json({ workflow_runs: [{ status: 'in_progress' }] }));
+it.each([
+    ['queued', 6],
+    ['in_progress', 90],
+])('skips a %s run last updated %i minutes ago', async (status, minutes) => {
+    const updated_at = new Date(Date.now() - Number(minutes) * 60000).toISOString();
+    const mock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json({ workflow_runs: [{ status, updated_at }] }));
     expect(await dispatchUpdate(env)).toEqual({ ok: true, skipped: 'workflow_active' });
     expect(mock).toHaveBeenCalledTimes(1);
+});
+it('retries after a stale queued run and waits for its replacement', async () => {
+    const stale = { status: 'queued', updated_at: new Date(Date.now() - 20 * 60000).toISOString() };
+    const fresh = { status: 'queued', updated_at: new Date().toISOString() };
+    const mock = vi.spyOn(globalThis, 'fetch')
+        .mockResolvedValueOnce(Response.json({ workflow_runs: [stale] }))
+        .mockResolvedValueOnce(new Response(null, { status: 204 }))
+        .mockResolvedValueOnce(Response.json({ workflow_runs: [fresh, stale] }));
+    expect(await dispatchUpdate(env)).toEqual({ ok: true, dispatched: true });
+    expect(await dispatchUpdate(env)).toEqual({ ok: true, skipped: 'workflow_active' });
+    expect(mock).toHaveBeenCalledTimes(3);
 });
 it('surfaces GitHub authentication failures without exposing tokens', async () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('private upstream details', { status: 401 }));
