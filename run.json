@@ -1,12 +1,13 @@
 {
-  "checkedAt": "2026-12-10T14:24:46.815Z",
+  "checkedAt": "2026-12-10T14:30:42.392Z",
   "updated": [
     "yasno",
-    "yasnoGroup",
-    "schedule",
-    "address"
+    "yasnoGroup"
   ],
-  "errors": {},
+  "errors": {
+    "schedule": "browser: page.goto: net::ERR_TOO_MANY_REDIRECTS at https://www.dtek-dnem.com.ua/ua/shutdowns/\nCall log:\n  - navigating to \"https://www.dtek-dnem.com.ua/ua/shutdowns/\", waiting until \"domcontentloaded\"\n",
+    "address": "browser: page.goto: net::ERR_TOO_MANY_REDIRECTS at https://www.dtek-dnem.com.ua/ua/shutdowns/\nCall log:\n  - navigating to \"https://www.dtek-dnem.com.ua/ua/shutdowns/\", waiting until \"domcontentloaded\"\n"
+  },
   "httpErrors": {},
   "recovered": [],
   "notify": true
