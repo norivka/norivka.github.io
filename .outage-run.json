@@ -1,13 +1,16 @@
 {
-  "checkedAt": "2026-12-11T13:24:33.086Z",
+  "checkedAt": "2026-12-11T13:30:41.795Z",
   "updated": [
     "yasno",
-    "yasnoGroup",
     "schedule",
     "address"
   ],
-  "errors": {},
-  "httpErrors": {},
+  "errors": {
+    "yasnoGroup": "Cannot resolve a unique Yasno address ID in houses for \"1 ввод 1\""
+  },
+  "httpErrors": {
+    "yasnoGroup": "Cannot resolve a unique Yasno address ID in houses for \"1 ввод 1\""
+  },
   "recovered": [],
   "notify": true
 }
