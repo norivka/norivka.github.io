@@ -1,15 +1,15 @@
 {
-  "checkedAt": "2026-12-12T08:06:33.212Z",
-  "updated": [
-    "yasno",
-    "schedule",
-    "address"
-  ],
+  "checkedAt": "2026-12-12T08:12:37.940Z",
+  "updated": [],
   "errors": {
-    "yasnoGroup": "Cannot resolve a unique Yasno address ID in houses for \"1 ввод 1\""
+    "yasnoGroup": "Upstream HTTP 403",
+    "yasno": "Upstream HTTP 403",
+    "schedule": "browser: Could not find DisconSchedule.fact in the DTEK response (893 bytes; possible bot-protection page)",
+    "address": "browser: page.evaluate: Error: No CSRF token in browser session\n    at eval (eval at evaluate (:370:30), <anonymous>:3:30)\n    at UtilityScript.evaluate (<anonymous>:372:16)\n    at UtilityScript.<anonymous> (<anonymous>:1:44)"
   },
   "httpErrors": {
-    "yasnoGroup": "Cannot resolve a unique Yasno address ID in houses for \"1 ввод 1\""
+    "yasnoGroup": "Upstream HTTP 403",
+    "yasno": "Upstream HTTP 403"
   },
   "recovered": [],
   "notify": true
