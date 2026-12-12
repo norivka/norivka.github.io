@@ -1,11 +1,11 @@
 {
-  "checkedAt": "2026-12-12T11:24:34.557Z",
+  "checkedAt": "2026-12-12T11:30:39.850Z",
   "updated": [
-    "yasno",
-    "schedule",
-    "address"
+    "yasno"
   ],
   "errors": {
+    "schedule": "browser: page.goto: net::ERR_TOO_MANY_REDIRECTS at https://www.dtek-dnem.com.ua/ua/shutdowns/\nCall log:\n  - navigating to \"https://www.dtek-dnem.com.ua/ua/shutdowns/\", waiting until \"domcontentloaded\"\n",
+    "address": "browser: page.goto: net::ERR_TOO_MANY_REDIRECTS at https://www.dtek-dnem.com.ua/ua/shutdowns/\nCall log:\n  - navigating to \"https://www.dtek-dnem.com.ua/ua/shutdowns/\", waiting until \"domcontentloaded\"\n",
     "yasnoGroup": "Cannot resolve a unique Yasno address ID in houses for \"1 ввод 1\""
   },
   "httpErrors": {
