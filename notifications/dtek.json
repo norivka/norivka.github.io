@@ -40,10 +40,10 @@
     }
   ],
   "address": {
-    "sub_type": "Стабілізаційне відключення (Згідно графіку погодинних відключень)",
-    "start_date": "19:15 13.12.2026",
-    "end_date": "23:30 13.12.2026"
+    "sub_type": "",
+    "start_date": "",
+    "end_date": ""
   },
   "addressNotificationVersion": 1,
-  "revision": "7780a97d-2e66-485a-a360-67d1b3f990c3"
+  "revision": "fa363f93-8234-411a-b242-c4b8d1e17b6f"
 }
