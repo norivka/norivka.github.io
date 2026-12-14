@@ -1,28 +1,32 @@
 {
   "days": [
     {
-      "date": "2026-12-14",
+      "date": "2026-12-15",
       "outages": [
         {
-          "start": 60,
-          "end": 450
+          "start": 0,
+          "end": 90
         },
         {
-          "start": 600,
-          "end": 990
+          "start": 240,
+          "end": 630
         },
         {
-          "start": 1140,
+          "start": 780,
+          "end": 1170
+        },
+        {
+          "start": 1320,
           "end": 1440
         }
       ]
     }
   ],
   "address": {
-    "sub_type": "Стабілізаційне відключення (Згідно графіку погодинних відключень)",
-    "start_date": "19:08 14.12.2026",
-    "end_date": "00:00 15.12.2026"
+    "sub_type": "",
+    "start_date": "",
+    "end_date": ""
   },
   "addressNotificationVersion": 1,
-  "revision": "ad973865-14ec-45d2-aa1c-0954d71b01df"
+  "revision": "b9e206ce-0ea8-44e6-94a3-32a7298f8f48"
 }
