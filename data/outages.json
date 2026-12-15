@@ -1,5 +1,5 @@
 {
-  "lastUpdate": "2026-12-15T12:00:42.622Z",
+  "lastUpdate": "2026-12-15T12:06:35.444Z",
   "schedules": {
     "1.1": {
       "today": {
@@ -16,6 +16,50 @@
           },
           {
             "start": 510,
+            "end": 810,
+            "type": "NotPlanned"
+          },
+          {
+            "start": 810,
+            "end": 1170,
+            "type": "Definite"
+          },
+          {
+            "start": 1170,
+            "end": 1320,
+            "type": "NotPlanned"
+          },
+          {
+            "start": 1320,
+            "end": 1440,
+            "type": "Definite"
+          }
+        ],
+        "date": "2026-12-15T00:00:00+02:00",
+        "status": "ScheduleApplies"
+      },
+      "tomorrow": {
+        "slots": [],
+        "date": "2026-12-16T00:00:00+02:00",
+        "status": "WaitingForSchedule"
+      },
+      "updatedOn": "2026-12-15T12:00:02+00:00"
+    },
+    "2.1": {
+      "today": {
+        "slots": [
+          {
+            "start": 0,
+            "end": 360,
+            "type": "NotPlanned"
+          },
+          {
+            "start": 360,
+            "end": 630,
+            "type": "Definite"
+          },
+          {
+            "start": 630,
             "end": 780,
             "type": "NotPlanned"
           },
@@ -43,51 +87,7 @@
         "date": "2026-12-16T00:00:00+02:00",
         "status": "WaitingForSchedule"
       },
-      "updatedOn": "2026-12-14T22:00:01+00:00"
-    },
-    "2.1": {
-      "today": {
-        "slots": [
-          {
-            "start": 0,
-            "end": 360,
-            "type": "NotPlanned"
-          },
-          {
-            "start": 360,
-            "end": 630,
-            "type": "Definite"
-          },
-          {
-            "start": 630,
-            "end": 780,
-            "type": "NotPlanned"
-          },
-          {
-            "start": 780,
-            "end": 990,
-            "type": "Definite"
-          },
-          {
-            "start": 990,
-            "end": 1320,
-            "type": "NotPlanned"
-          },
-          {
-            "start": 1320,
-            "end": 1440,
-            "type": "Definite"
-          }
-        ],
-        "date": "2026-12-15T00:00:00+02:00",
-        "status": "ScheduleApplies"
-      },
-      "tomorrow": {
-        "slots": [],
-        "date": "2026-12-16T00:00:00+02:00",
-        "status": "WaitingForSchedule"
-      },
-      "updatedOn": "2026-12-14T22:00:01+00:00"
+      "updatedOn": "2026-12-15T12:00:02+00:00"
     },
     "3.1": {
       "today": {
@@ -131,7 +131,7 @@
         "date": "2026-12-16T00:00:00+02:00",
         "status": "WaitingForSchedule"
       },
-      "updatedOn": "2026-12-14T22:00:01+00:00"
+      "updatedOn": "2026-12-15T12:00:02+00:00"
     },
     "4.1": {
       "today": {
@@ -175,7 +175,7 @@
         "date": "2026-12-16T00:00:00+02:00",
         "status": "WaitingForSchedule"
       },
-      "updatedOn": "2026-12-14T22:00:01+00:00"
+      "updatedOn": "2026-12-15T12:00:02+00:00"
     },
     "5.1": {
       "today": {
@@ -197,6 +197,16 @@
           },
           {
             "start": 630,
+            "end": 780,
+            "type": "NotPlanned"
+          },
+          {
+            "start": 780,
+            "end": 810,
+            "type": "Definite"
+          },
+          {
+            "start": 810,
             "end": 960,
             "type": "NotPlanned"
           },
@@ -219,7 +229,7 @@
         "date": "2026-12-16T00:00:00+02:00",
         "status": "WaitingForSchedule"
       },
-      "updatedOn": "2026-12-14T22:00:01+00:00"
+      "updatedOn": "2026-12-15T12:00:02+00:00"
     },
     "6.1": {
       "today": {
@@ -258,7 +268,7 @@
         "date": "2026-12-16T00:00:00+02:00",
         "status": "WaitingForSchedule"
       },
-      "updatedOn": "2026-12-14T22:00:01+00:00"
+      "updatedOn": "2026-12-15T12:00:02+00:00"
     },
     "7.1": {
       "today": {
@@ -280,11 +290,11 @@
           },
           {
             "start": 960,
-            "end": 1170,
+            "end": 1200,
             "type": "Definite"
           },
           {
-            "start": 1170,
+            "start": 1200,
             "end": 1440,
             "type": "NotPlanned"
           }
@@ -297,7 +307,7 @@
         "date": "2026-12-16T00:00:00+02:00",
         "status": "WaitingForSchedule"
       },
-      "updatedOn": "2026-12-14T22:00:01+00:00"
+      "updatedOn": "2026-12-15T12:00:02+00:00"
     },
     "8.1": {
       "today": {
@@ -341,7 +351,7 @@
         "date": "2026-12-16T00:00:00+02:00",
         "status": "WaitingForSchedule"
       },
-      "updatedOn": "2026-12-14T22:00:01+00:00"
+      "updatedOn": "2026-12-15T12:00:02+00:00"
     },
     "9.1": {
       "today": {
@@ -363,11 +373,11 @@
           },
           {
             "start": 600,
-            "end": 810,
+            "end": 990,
             "type": "Definite"
           },
           {
-            "start": 810,
+            "start": 990,
             "end": 1140,
             "type": "NotPlanned"
           },
@@ -385,7 +395,7 @@
         "date": "2026-12-16T00:00:00+02:00",
         "status": "WaitingForSchedule"
       },
-      "updatedOn": "2026-12-14T22:00:01+00:00"
+      "updatedOn": "2026-12-15T12:00:02+00:00"
     },
     "10.1": {
       "today": {
@@ -429,7 +439,7 @@
         "date": "2026-12-16T00:00:00+02:00",
         "status": "WaitingForSchedule"
       },
-      "updatedOn": "2026-12-14T22:00:01+00:00"
+      "updatedOn": "2026-12-15T12:00:02+00:00"
     },
     "11.1": {
       "today": {
@@ -478,7 +488,7 @@
         "date": "2026-12-16T00:00:00+02:00",
         "status": "WaitingForSchedule"
       },
-      "updatedOn": "2026-12-14T22:00:01+00:00"
+      "updatedOn": "2026-12-15T12:00:02+00:00"
     },
     "12.1": {
       "today": {
@@ -517,7 +527,7 @@
         "date": "2026-12-16T00:00:00+02:00",
         "status": "WaitingForSchedule"
       },
-      "updatedOn": "2026-12-14T22:00:01+00:00"
+      "updatedOn": "2026-12-15T12:00:02+00:00"
     },
     "13.1": {
       "today": {
@@ -566,7 +576,7 @@
         "date": "2026-12-16T00:00:00+02:00",
         "status": "WaitingForSchedule"
       },
-      "updatedOn": "2026-12-14T22:00:01+00:00"
+      "updatedOn": "2026-12-15T12:00:02+00:00"
     },
     "14.1": {
       "today": {
@@ -615,7 +625,7 @@
         "date": "2026-12-16T00:00:00+02:00",
         "status": "WaitingForSchedule"
       },
-      "updatedOn": "2026-12-14T22:00:01+00:00"
+      "updatedOn": "2026-12-15T12:00:02+00:00"
     },
     "15.1": {
       "today": {
@@ -659,7 +669,7 @@
         "date": "2026-12-16T00:00:00+02:00",
         "status": "WaitingForSchedule"
       },
-      "updatedOn": "2026-12-14T22:00:01+00:00"
+      "updatedOn": "2026-12-15T12:00:02+00:00"
     },
     "16.1": {
       "today": {
@@ -703,7 +713,7 @@
         "date": "2026-12-16T00:00:00+02:00",
         "status": "WaitingForSchedule"
       },
-      "updatedOn": "2026-12-14T22:00:01+00:00"
+      "updatedOn": "2026-12-15T12:00:02+00:00"
     },
     "17.1": {
       "today": {
@@ -747,7 +757,7 @@
         "date": "2026-12-16T00:00:00+02:00",
         "status": "WaitingForSchedule"
       },
-      "updatedOn": "2026-12-14T22:00:01+00:00"
+      "updatedOn": "2026-12-15T12:00:02+00:00"
     },
     "18.1": {
       "today": {
@@ -791,7 +801,7 @@
         "date": "2026-12-16T00:00:00+02:00",
         "status": "WaitingForSchedule"
       },
-      "updatedOn": "2026-12-14T22:00:01+00:00"
+      "updatedOn": "2026-12-15T12:00:02+00:00"
     }
   },
   "group": "13.1",
@@ -850,6 +860,6 @@
       "date": "2026-12-15T00:00:00+02:00",
       "status": "ScheduleApplies"
     },
-    "lastUpdate": "2026-12-15T12:00:42.622Z"
+    "lastUpdate": "2026-12-15T12:06:35.444Z"
   }
 }
