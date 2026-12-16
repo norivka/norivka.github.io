@@ -1,12 +1,12 @@
 {
-  "checkedAt": "2026-12-16T21:18:41.059Z",
+  "checkedAt": "2026-12-16T21:24:40.114Z",
   "updated": [
-    "yasno",
-    "schedule",
-    "address"
+    "yasno"
   ],
   "errors": {
-    "yasnoGroup": "Cannot resolve a unique Yasno address ID in houses for \"1 ввод 1\""
+    "yasnoGroup": "Cannot resolve a unique Yasno address ID in houses for \"1 ввод 1\"",
+    "schedule": "browser: page.goto: Timeout 45000ms exceeded.\nCall log:\n  - navigating to \"https://www.dtek-dnem.com.ua/ua/shutdowns/\", waiting until \"domcontentloaded\"\n",
+    "address": "browser: page.goto: Timeout 45000ms exceeded.\nCall log:\n  - navigating to \"https://www.dtek-dnem.com.ua/ua/shutdowns/\", waiting until \"domcontentloaded\"\n"
   },
   "httpErrors": {
     "yasnoGroup": "Cannot resolve a unique Yasno address ID in houses for \"1 ввод 1\""
