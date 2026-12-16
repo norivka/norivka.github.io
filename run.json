@@ -1,12 +1,12 @@
 {
-  "checkedAt": "2026-12-16T21:42:37.582Z",
+  "checkedAt": "2026-12-16T21:48:42.816Z",
   "updated": [
     "yasno",
     "address"
   ],
   "errors": {
     "yasnoGroup": "Cannot resolve a unique Yasno address ID in houses for \"1 ввод 1\"",
-    "schedule": "browser: Could not find DisconSchedule.fact in the DTEK response (31530 bytes; title: Планові і аварійні відключення | Офіційний сайт ДТЕК)"
+    "schedule": "browser: Could not find DisconSchedule.fact in the DTEK response (31775 bytes; title: Планові і аварійні відключення | Офіційний сайт ДТЕК; possible bot-protection page)"
   },
   "httpErrors": {
     "yasnoGroup": "Cannot resolve a unique Yasno address ID in houses for \"1 ввод 1\""
