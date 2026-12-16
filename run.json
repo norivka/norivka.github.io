@@ -1,12 +1,12 @@
 {
-  "checkedAt": "2026-12-16T21:30:40.723Z",
+  "checkedAt": "2026-12-16T21:36:42.525Z",
   "updated": [
-    "yasno"
+    "yasno",
+    "address"
   ],
   "errors": {
     "yasnoGroup": "Cannot resolve a unique Yasno address ID in houses for \"1 ввод 1\"",
-    "schedule": "browser: Could not find DisconSchedule.fact in the DTEK response (946 bytes; possible bot-protection page)",
-    "address": "browser: page.evaluate: Error: No CSRF token in browser session\n    at eval (eval at evaluate (:370:30), <anonymous>:3:30)\n    at UtilityScript.evaluate (<anonymous>:372:16)\n    at UtilityScript.<anonymous> (<anonymous>:1:44)"
+    "schedule": "browser: Could not find DisconSchedule.fact in the DTEK response (31582 bytes; title: Планові і аварійні відключення | Офіційний сайт ДТЕК)"
   },
   "httpErrors": {
     "yasnoGroup": "Cannot resolve a unique Yasno address ID in houses for \"1 ввод 1\""
