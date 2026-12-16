@@ -16,6 +16,23 @@
           "end": 1350
         }
       ]
+    },
+    {
+      "date": "2026-12-17",
+      "outages": [
+        {
+          "start": 60,
+          "end": 450
+        },
+        {
+          "start": 600,
+          "end": 990
+        },
+        {
+          "start": 1140,
+          "end": 1440
+        }
+      ]
     }
   ],
   "address": {
@@ -24,5 +41,5 @@
     "end_date": "22:30 16.12.2026"
   },
   "addressNotificationVersion": 1,
-  "revision": "4fd4b542-a053-408a-a7d7-0d51dba1c95a"
+  "revision": "a3ee78f8-b14a-4024-9807-3928efca0462"
 }
