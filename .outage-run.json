@@ -1,15 +1,15 @@
 {
-  "checkedAt": "2026-12-18T17:36:33.355Z",
+  "checkedAt": "2026-12-18T17:42:38.917Z",
   "updated": [
     "yasno",
-    "schedule",
-    "address"
+    "schedule"
   ],
   "errors": {
-    "yasnoGroup": "Cannot resolve a unique Yasno address ID in houses for \"1 ввод 2\""
+    "yasnoGroup": "Cannot resolve a unique Yasno address ID in houses for \"1 ввод 1\"",
+    "address": "browser: page.evaluate: Error: Address HTTP 403\n    at eval (eval at evaluate (:370:30), <anonymous>:12:37)\n    at async <anonymous>:381:23"
   },
   "httpErrors": {
-    "yasnoGroup": "Cannot resolve a unique Yasno address ID in houses for \"1 ввод 2\""
+    "yasnoGroup": "Cannot resolve a unique Yasno address ID in houses for \"1 ввод 1\""
   },
   "recovered": [],
   "notify": true
