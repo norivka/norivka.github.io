@@ -112,23 +112,15 @@ async function yasnoAddressId(path: string, value: string, parent: Record<string
     return String(matches[0].id);
 }
 
-async function yasnoLineGroup(cityId: string, streetId: string, house: string) {
-    const houseId = await yasnoAddressId('houses', house, { cityId, streetId });
+export async function fetchYasnoGroup(now = new Date()) {
+    const cityId = await yasnoAddressId('cities', 'с. Любимівка');
+    const streetId = await yasnoAddressId('streets', 'вул. Центральна', { cityId });
+    const houseId = await yasnoAddressId('houses', '1', { cityId, streetId });
     const { group, subgroup } = await yasnoAddressLookup('group', { cityId, streetId, houseId });
     if (![group, subgroup].every(n => Number.isSafeInteger(n) && n > 0)) {
         throw new Error('Invalid Yasno address group');
     }
-    return `${group}.${subgroup}`;
-}
-
-export async function fetchYasnoGroup(now = new Date()) {
-    const cityId = await yasnoAddressId('cities', 'с. Любимівка');
-    const streetId = await yasnoAddressId('streets', 'вул. Центральна', { cityId });
-    const [group, secondGroup] = await Promise.all([
-        yasnoLineGroup(cityId, streetId, '1 ввод 1'),
-        yasnoLineGroup(cityId, streetId, '1 ввод 2'),
-    ]);
-    return { group, secondGroup, lastUpdate: now.toISOString() };
+    return { group: `${group}.${subgroup}`, lastUpdate: now.toISOString() };
 }
 
 // Runs the direct HTTP providers for the manual diagnostic workflow.
