@@ -1,12 +1,13 @@
 {
-  "checkedAt": "2026-12-24T17:30:28.600Z",
+  "checkedAt": "2026-12-24T17:36:42.616Z",
   "updated": [
     "yasno",
     "yasnoGroup",
-    "schedule",
-    "address"
+    "schedule"
   ],
-  "errors": {},
+  "errors": {
+    "address": "browser: page.evaluate: Error: Address HTTP 403\n    at eval (eval at evaluate (:370:30), <anonymous>:12:37)\n    at async <anonymous>:381:23"
+  },
   "httpErrors": {},
   "recovered": [],
   "notify": true
