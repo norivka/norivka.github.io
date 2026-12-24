@@ -19,10 +19,10 @@
     }
   ],
   "address": {
-    "sub_type": "",
-    "start_date": "",
-    "end_date": ""
+    "sub_type": "Аварійні ремонтні роботи",
+    "start_date": "19:44 24.12.2026",
+    "end_date": "04:00 25.12.2026"
   },
   "addressNotificationVersion": 1,
-  "revision": "134e01f1-0a5a-4f14-a9ba-bdf905e1ad15"
+  "revision": "16930155-32aa-4f08-a3f4-9684c85a0efa"
 }
