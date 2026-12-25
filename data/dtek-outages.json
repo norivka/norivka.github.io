@@ -1,6 +1,6 @@
 {
   "source": "DTEK",
-  "lastUpdate": "2026-12-25T18:24:42.995Z",
+  "lastUpdate": "2026-12-25T18:30:46.980Z",
   "schedules": {
     "1798149600": {
       "GPV1.1": {
@@ -494,5 +494,5 @@
       ]
     }
   ],
-  "groupCheckedAt": "2026-12-25T18:24:43.826Z"
+  "groupCheckedAt": "2026-12-25T18:30:47.424Z"
 }
