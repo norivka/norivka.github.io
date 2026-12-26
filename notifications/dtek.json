@@ -1,15 +1,10 @@
 {
-  "days": [
-    {
-      "date": "2026-12-26",
-      "outages": []
-    }
-  ],
+  "days": [],
   "address": {
     "sub_type": "",
     "start_date": "",
     "end_date": ""
   },
   "addressNotificationVersion": 1,
-  "revision": "e73335d0-d795-4915-b296-3f33836bf752"
+  "revision": "80abcffb-ed4f-43df-8f8e-7d37a05600fa"
 }
