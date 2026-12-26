@@ -1,6 +1,6 @@
 {
   "source": "DTEK",
-  "lastUpdate": "2026-12-26T13:00:50.555Z",
+  "lastUpdate": "2026-12-26T13:06:36.274Z",
   "schedules": {
     "1798236000": {
       "GPV1.1": {
@@ -481,5 +481,5 @@
       "outages": []
     }
   ],
-  "groupCheckedAt": "2026-12-26T13:00:51.409Z"
+  "groupCheckedAt": "2026-12-26T13:06:36.965Z"
 }
