@@ -4,7 +4,7 @@
       "date": "2026-12-29",
       "outages": [
         {
-          "start": 960,
+          "start": 900,
           "end": 1140
         }
       ]
@@ -16,5 +16,5 @@
     "end_date": ""
   },
   "addressNotificationVersion": 1,
-  "revision": "8a56d719-7079-47a9-9c44-158307c125cc"
+  "revision": "c349840b-ba0f-41a9-b092-1e5654ffdb5b"
 }
