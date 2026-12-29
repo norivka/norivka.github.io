@@ -1,11 +1,11 @@
 {
-  "checkedAt": "2026-12-29T21:18:31.549Z",
+  "checkedAt": "2026-12-29T21:24:39.623Z",
   "updated": [
     "yasno",
     "yasnoGroup"
   ],
   "errors": {
-    "schedule": "browser: Could not find DisconSchedule.fact in the DTEK response (918 bytes; possible bot-protection page)",
+    "schedule": "browser: Could not find DisconSchedule.fact in the DTEK response (917 bytes; possible bot-protection page)",
     "address": "browser: page.evaluate: Error: No CSRF token in browser session\n    at eval (eval at evaluate (:370:30), <anonymous>:3:30)\n    at UtilityScript.evaluate (<anonymous>:372:16)\n    at UtilityScript.<anonymous> (<anonymous>:1:44)"
   },
   "httpErrors": {},
