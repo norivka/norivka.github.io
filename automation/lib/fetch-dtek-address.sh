@@ -14,6 +14,7 @@ fetch_address() {
   fi
   curl --fail-with-body --location --silent --show-error --compressed \
     --connect-timeout 15 --max-time 30 \
+    --referer 'https://www.dtek-dnem.com.ua/ua/shutdowns' \
     --cookie-jar "${session_dir}/cookies" \
     "$session_url" --output raw-dtek-address-session.html || return 1
   node "${script_dir}/process-dtek-address.js" --csrf-header raw-dtek-address-session.html \
@@ -26,7 +27,7 @@ fetch_address() {
     'https://www.dtek-dnem.com.ua/ua/ajax' \
     --cookie "${session_dir}/cookies" \
     --header "@${session_dir}/headers" \
-    --referer "$session_url" \
+    --referer 'https://www.dtek-dnem.com.ua/ua/shutdowns' \
     --header 'Origin: https://www.dtek-dnem.com.ua' \
     --header 'X-Requested-With: XMLHttpRequest' \
     --header 'Accept: application/json, text/javascript, */*; q=0.01' \

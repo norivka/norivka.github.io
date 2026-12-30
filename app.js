@@ -7,6 +7,7 @@ const DATA_URLS = {
 const DTEK_ADDRESS_URL = 'data/dtek-address.json';
 
 let displayed;
+let latestSchedule;
 let yasnoEmergency = false;
 const savedSchedules = {};
 let refreshInProgress;
@@ -24,10 +25,10 @@ function renderFreshness(now = Date.now()) {
     const banner = document.getElementById('data-freshness');
     if (!banner) return;
     const messages = [];
-    if (displayed?.schedule) {
-        const displayedUpdateTime = Date.parse(displayed.schedule.lastUpdate);
-        if (!Number.isFinite(displayedUpdateTime)) messages.push('Час останнього оновлення невідомий.');
-        else if (now - displayedUpdateTime > STALE_AFTER_MS) messages.push('Дані не оновлювалися понад 15 хвилин і можуть бути застарілими.');
+    if (latestSchedule) {
+        const updatedAt = Date.parse(latestSchedule.lastUpdate);
+        if (!Number.isFinite(updatedAt)) messages.push('Час останнього оновлення невідомий.');
+        else if (now - updatedAt > STALE_AFTER_MS) messages.push('Дані не оновлювалися понад 15 хвилин і можуть бути застарілими.');
     }
     banner.textContent = messages.join(' ');
     banner.hidden = messages.length === 0;
@@ -77,15 +78,22 @@ function renderIntervals(day, previous, currentMinutes) {
     }).join('');
 }
 
-function renderSchedule(schedule, previous) {
+function providerName(source) {
+    return source === 'dtek' ? 'ДТЕК' : 'ЯСНО';
+}
+
+function renderSchedule(schedule, previousSource) {
     const currentMinutes = getCurrentTime();
     const sections = (schedule?.days || [])
         .filter(day => day.isToday || day.outages.length)
         .sort((a, b) => Date.parse(a.date) - Date.parse(b.date))
-        .map(day => `<h2 class="day-title">${dayTitleFormat.format(new Date(day.date))}</h2>${renderIntervals(day, previous, currentMinutes)}`);
+        .map(day => `<h2 class="day-title">${dayTitleFormat.format(new Date(day.date))}</h2>${renderIntervals(day, previousSource, currentMinutes)}`);
     if (!sections.length) {
         sections.push(schedule ? noSchedule
             : '<div class="status warning">Не вдалося визначити графік для черги цієї адреси.</div>');
+    }
+    if (previousSource) {
+        sections[0] = `<p class="subtitle">Попередній графік ${providerName(previousSource)}</p>` + sections[0];
     }
     sections[sections.length - 1] += '<p id="data-freshness" role="status" hidden></p>';
     return sections.map(html => `<div class="day-section">${html}</div>`).join('');
@@ -165,22 +173,28 @@ async function loadLatestSchedule() {
     yasnoEmergency = selected.source === 'yasno' && yasno.today?.status === 'EmergencyShutdowns';
     const previous = yasnoEmergency && previousEmergencySchedule(dtek, yasno,
         [displayed, yasno.previousSchedule], new Date());
+    // Retained intervals keep their original timestamp for future comparisons.
     displayed = previous || selected;
-    const { source, schedule } = displayed;
-    document.getElementById('content').innerHTML = dtek || yasno ? renderSchedule(schedule, Boolean(previous))
+    latestSchedule = selected.schedule;
+    const { schedule } = displayed;
+    const subtitle = document.getElementById('schedule-group');
+    const group = String(schedule?.group ?? '').replace(/^GPV/i, '');
+    subtitle.textContent = group ? `Група ${group}` : '';
+    subtitle.hidden = !group;
+    document.getElementById('content').innerHTML = dtek || yasno ? renderSchedule(schedule, previous?.source)
         : '<div class="error">Помилка завантаження даних. Спробуйте пізніше.</div>';
     const footer = document.getElementById('schedule-update');
-    footer.hidden = !schedule;
-    if (schedule) {
-        const name = source === 'dtek' ? 'ДТЕК' : 'ЯСНО';
-        const updatedAt = formatUpdateTime(schedule.lastUpdate);
+    footer.hidden = !latestSchedule;
+    if (latestSchedule) {
+        const name = providerName(selected.source);
+        const updatedAt = formatUpdateTime(latestSchedule.lastUpdate);
         footer.textContent = updatedAt
             ? `Останнє оновлення: ${updatedAt} (${name})`
             : `Час оновлення невідомий (${name})`;
     }
     renderFreshness();
     const message = document.getElementById('yasno-emergency-message');
-    message.textContent = previous ? '⚠️ ЯСНО повідомляє про екстрені відключення.'
+    message.textContent = previous ? '⚠️ ЯСНО повідомляє про екстрені відключення, графіки не діють'
         : '⚠️ Екстрені відключення';
     const noticeUpdate = document.getElementById('yasno-emergency-update');
     const receivedAt = new Date(Date.parse(yasno?.lastUpdate));

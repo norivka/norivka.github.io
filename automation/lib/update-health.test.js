@@ -22,3 +22,10 @@ test('health detects independently stale, absent, invalid, and future source tim
     }
     assert.deepEqual(assessUpdateHealth([run], { dtek: { lastUpdate: '2026-11-05T00:10:00Z' } }, now), []);
 });
+test('health reports the last successful fetch and ignores the age of retained intervals', () => {
+    const old = { lastUpdate: '2026-11-04T22:00:00Z' };
+    const yasno = { ...files.dtek, previousSchedule: { source: 'yasno', schedule: old } };
+    const errors = assessUpdateHealth([run], { yasno, dtek: old }, now);
+    assert.equal(errors.length, 1);
+    assert.match(errors[0], /^dtek: .*20 minutes.*2026-11-04T22:00:00\.000Z/);
+});

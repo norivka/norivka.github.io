@@ -19,6 +19,8 @@ function runFetcher(responses) {
         fs.writeFileSync(path.join(cwd, 'responses.json'), JSON.stringify(responses));
         fs.writeFileSync(path.join(cwd, 'bin/curl'), `#!/usr/bin/env node
 const fs = require('node:fs');
+const args = process.argv.slice(2);
+fs.writeFileSync('referer', args[args.indexOf('--referer') + 1]);
 const responses = JSON.parse(fs.readFileSync('responses.json', 'utf8'));
 const attempt = fs.existsSync('attempts') ? Number(fs.readFileSync('attempts', 'utf8')) : 0;
 fs.writeFileSync('attempts', String(attempt + 1));
@@ -34,6 +36,7 @@ process.exit(response.status || 0);
         });
         return {
             ...result,
+            referer: fs.readFileSync(path.join(cwd, 'referer'), 'utf8'),
             attempts: Number(fs.readFileSync(path.join(cwd, 'attempts'), 'utf8')),
             sleeps: fs.existsSync(path.join(cwd, 'sleeps'))
                 ? fs.readFileSync(path.join(cwd, 'sleeps'), 'utf8').trim().split('\n') : [],
@@ -93,6 +96,7 @@ test('HTTP 403 responses remain available for diagnostics without replacing publ
 test('valid empty schedules succeed immediately without retrying', () => {
     const result = runFetcher([{ html: validHtml }]);
     assert.equal(result.status, 0, result.stderr);
+    assert.equal(result.referer, 'https://www.dtek-dnem.com.ua/ua/shutdowns');
     assert.equal(result.attempts, 1);
     assert.deepEqual(result.sleeps, []);
     assert.deepEqual(JSON.parse(result.output).days, []);

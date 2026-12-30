@@ -9,6 +9,7 @@ for attempt in 1 2 3; do
   echo "Fetching and processing DTEK data (attempt ${attempt}/3)..."
   if curl --fail-with-body --location --silent --show-error --compressed \
     --connect-timeout 15 --max-time 60 \
+    --referer 'https://www.dtek-dnem.com.ua/ua/shutdowns' \
     "https://www.dtek-dnem.com.ua/ua/shutdowns" \
     --output raw-dtek-data.html; then
     if node "${script_dir}/process-dtek-data.js"; then

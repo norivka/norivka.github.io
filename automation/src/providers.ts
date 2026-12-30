@@ -5,7 +5,9 @@ import address from '../lib/process-dtek-address.js';
 // Keep the same browser identity for the session page and its AJAX request.
 const DTEK_USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36';
 
-const DTEK_PAGE = 'https://www.dtek-dnem.com.ua/ua/shutdowns/';
+const DTEK_REFERER = 'https://www.dtek-dnem.com.ua/ua/shutdowns';
+const DTEK_PAGE = DTEK_REFERER + '/';
+const DTEK_HEADERS = { 'User-Agent': DTEK_USER_AGENT, Referer: DTEK_REFERER };
 const YASNO = 'https://app.yasno.ua/api/blackout-service/public/shutdowns/regions/3/dsos/301/planned-outages';
 const YASNO_ADDRESS = 'https://app.yasno.ua/api/blackout-service/public/shutdowns/addresses/v2/';
 
@@ -61,13 +63,13 @@ async function request(url: string, init: RequestInit = {}, trace?: HttpTrace): 
 }
 
 export async function fetchSchedule(now = new Date(), trace?: HttpTrace) {
-    const html = await readBody(await request(DTEK_PAGE, { headers: { 'User-Agent': DTEK_USER_AGENT } }, trace));
+    const html = await readBody(await request(DTEK_PAGE, { headers: DTEK_HEADERS }, trace));
     return dtek.processData(html, now);
 }
 
 export async function fetchAddress(now = new Date(), trace?: HttpTrace) {
     // A fresh cookie jar belongs to this refresh only, just as in the shell fetcher.
-    const session = await request(DTEK_PAGE, { headers: { 'User-Agent': DTEK_USER_AGENT } }, trace);
+    const session = await request(DTEK_PAGE, { headers: DTEK_HEADERS }, trace);
     const cookies = session.headers.getSetCookie().map(cookie => cookie.split(';', 1)[0]).join('; ');
     const html = await readBody(session);
     const csrf = address.extractCsrfHeader(html).slice('X-CSRF-Token: '.length);
@@ -80,9 +82,9 @@ export async function fetchAddress(now = new Date(), trace?: HttpTrace) {
     const response = await request('https://www.dtek-dnem.com.ua/ua/ajax', {
         method: 'POST', body,
         headers: {
-            'User-Agent': DTEK_USER_AGENT,
+            ...DTEK_HEADERS,
             Cookie: cookies, 'X-CSRF-Token': csrf,
-            Referer: DTEK_PAGE, Origin: 'https://www.dtek-dnem.com.ua',
+            Origin: 'https://www.dtek-dnem.com.ua',
             'X-Requested-With': 'XMLHttpRequest', Accept: 'application/json',
         },
     }, trace);

@@ -10,8 +10,12 @@ function assessUpdateHealth(runs, files, now = Date.now()) {
     }
     for (const [name, value] of Object.entries(files)) {
         const updated = Date.parse(value?.lastUpdate);
-        if (!Number.isFinite(updated) || updated > now + 60000 || now - updated > MAX_AGE_MS) {
-            errors.push(`${name}: public data is missing a valid recent timestamp or is more than 20 minutes old.`);
+        if (!Number.isFinite(updated)) {
+            errors.push(`${name}: missing or invalid lastUpdate.`);
+        } else if (updated > now + 60000) {
+            errors.push(`${name}: lastUpdate is in the future (${new Date(updated).toISOString()}).`);
+        } else if (now - updated > MAX_AGE_MS) {
+            errors.push(`${name}: public data is more than 20 minutes old. Last successful fetch at ${new Date(updated).toISOString()}.`);
         }
     }
     return errors;

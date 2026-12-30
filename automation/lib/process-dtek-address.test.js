@@ -13,6 +13,20 @@ const address = {
 };
 const validResponse = JSON.stringify({ result: true, data: { '1': address } });
 const sessionPage = '<meta name="csrf-token" content="test-token">';
+const shutdowns = 'https://www.dtek-dnem.com.ua/ua/shutdowns';
+
+test('direct DTEK requests send the shutdowns referer for both page loads and the address POST', async t => {
+    const { fetchSchedule, fetchAddress } = await import('../src/providers.ts');
+    const calls = [];
+    t.mock.method(globalThis, 'fetch', async (url, init) => {
+        calls.push([init.method || 'GET', new Headers(init.headers).get('referer')]);
+        return new Response(init.method === 'POST' ? validResponse
+            : sessionPage + '<script>DisconSchedule.fact = {"data":[],"today":1793224800};</script>');
+    });
+    await fetchSchedule();
+    await fetchAddress();
+    assert.deepEqual(calls, [['GET', shutdowns], ['GET', shutdowns], ['POST', shutdowns]]);
+});
 
 function inTempDirectory(callback) {
     const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'dtek-address-test-'));
@@ -127,6 +141,7 @@ test('address fetch creates its own session and sends CSRF, cookies, AJAX header
     const result = runFetcher([{ body: sessionPage }, { body: validResponse }]);
     assert.equal(result.status, 0, result.stderr);
     assert.equal(result.calls.length, 2);
+    for (const { args } of result.calls) assert.equal(args[args.indexOf('--referer') + 1], shutdowns);
     assert.ok(result.calls[0].args.includes('https://www.dtek-dnem.com.ua/ua/shutdowns/'));
     const { args, headers } = result.calls[1];
     for (const expected of [

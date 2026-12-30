@@ -24,6 +24,7 @@ function createApp(fetch, dataBaseUrl = '', search = '') {
     const notice = element();
     const freshness = element();
     const indicator = element();
+    const subtitle = element();
     const emergency = element();
     const emergencyMessage = element();
     const emergencyUpdate = element();
@@ -34,7 +35,7 @@ function createApp(fetch, dataBaseUrl = '', search = '') {
         document: {
             hidden: true,
             getElementById: id => ({ content, 'dtek-notice': notice, 'data-freshness': freshness,
-                'schedule-update': indicator, 'yasno-emergency': emergency,
+                'schedule-update': indicator, 'schedule-group': subtitle, 'yasno-emergency': emergency,
                 'yasno-emergency-message': emergencyMessage, 'yasno-emergency-update': emergencyUpdate }[id]),
             createElement: element,
             addEventListener() {}, querySelectorAll: () => []
@@ -43,7 +44,7 @@ function createApp(fetch, dataBaseUrl = '', search = '') {
     for (const script of ['schedule-source.js', 'app.js']) {
         vm.runInContext(fs.readFileSync(path.join(__dirname, script), 'utf8'), context);
     }
-    return { context, content, notice, freshness, indicator, emergency, emergencyMessage, emergencyUpdate };
+    return { context, content, notice, freshness, indicator, subtitle, emergency, emergencyMessage, emergencyUpdate };
 }
 
 const response = data => ({ ok: true, json: async () => data });
@@ -166,23 +167,25 @@ for (const todayStatus of ['EmergencyShutdowns', 'ScheduleApplies', undefined]) 
     });
 }
 
-test('empty Yasno emergency shows DTEK intervals on first visit and keeps their timestamp', async () => {
+test('empty Yasno emergency labels retained DTEK intervals and reports the latest Yasno fetch', async () => {
     const now = Date.now();
     const dtek = { group: 'GPV13.1', lastUpdate: new Date(now - 20 * 60000).toISOString(),
         days: [{ date: new Date(now).toISOString(), outages: [{ start: 60, end: 120 }] }] };
     const yasno = { ...schedule, lastUpdate: new Date(now).toISOString(), today: { status: 'EmergencyShutdowns' },
         schedules: { '13.1': { updatedOn: '2026-11-30T09:14:16Z' } } };
     let address = {};
-    const { context, emergency, emergencyMessage, emergencyUpdate, notice, content, indicator, freshness } = createApp(async url => response(
+    const { context, emergency, emergencyMessage, emergencyUpdate, notice, content, indicator, freshness, subtitle } = createApp(async url => response(
         url.includes('dtek-address') ? address : url.includes('dtek-outages') ? dtek : yasno));
     await settle();
     assert.equal(emergency.hidden, false);
-    assert.equal(emergencyMessage.textContent, '⚠️ ЯСНО повідомляє про екстрені відключення.');
+    assert.equal(emergencyMessage.textContent, '⚠️ ЯСНО повідомляє про екстрені відключення, графіки не діють');
     assert.equal(emergencyUpdate.hidden, false);
     assert.match(emergencyUpdate.textContent, /^Станом на \d{2}:\d{2} \d{1,2} \p{L}+$/u);
     assert.match(content.innerHTML, /01:00 — 02:00/);
-    assert.match(indicator.textContent, /\(ДТЕК\)$/);
-    assert.equal(freshness.hidden, false);
+    assert.match(content.innerHTML, /Попередній графік ДТЕК/);
+    assert.match(indicator.textContent, /^Останнє оновлення: .* \(ЯСНО\)$/);
+    assert.equal(subtitle.textContent, 'Група 13.1');
+    assert.equal(freshness.hidden, true);
     address = warning;
     await vm.runInContext('loadSchedule()', context);
     assert.equal(notice.hidden, false);
@@ -195,6 +198,8 @@ test('empty Yasno emergency shows DTEK intervals on first visit and keeps their 
     yasno.today.status = 'ScheduleApplies';
     await vm.runInContext('loadSchedule()', context);
     assert.equal(emergency.hidden, true);
+    assert.match(indicator.textContent, /^Останнє оновлення: .* \(ЯСНО\)$/);
+    assert.doesNotMatch(content.innerHTML, /Попередній графік/);
     assert.match(content.innerHTML, /Інформація щодо графіків відсутня/);
 });
 
@@ -211,13 +216,41 @@ test('a new visitor sees the retained Yasno intervals; expired or reassigned int
     await settle();
     assert.match(content.innerHTML, /05:00 — 06:00/);
     assert.doesNotMatch(content.innerHTML, /01:00 — 02:00|🔴/);
-    assert.match(indicator.textContent, /\(ЯСНО\)$/);
+    assert.match(content.innerHTML, /Попередній графік ЯСНО/);
+    assert.match(indicator.textContent, /^Останнє оновлення: .* \(ЯСНО\)$/);
     yasno.group = '1.1';
     await vm.runInContext('loadSchedule()', context);
     assert.doesNotMatch(content.innerHTML, /05:00 — 06:00/);
     assert.equal(emergency.hidden, false);
     assert.equal(emergencyMessage.textContent, '⚠️ Екстрені відключення');
     assert.equal(emergencyUpdate.hidden, false);
+});
+
+test('retained intervals never set the footer time or freshness during an emergency', async () => {
+    const retained = { ...schedule, lastUpdate: '2026-12-30T05:54:30Z',
+        days: [{ date: new Date().toISOString(), outages: [{ start: 60, end: 120 }] }] };
+    const yasno = { ...schedule, lastUpdate: '2026-12-30T09:54:36Z', today: { status: 'EmergencyShutdowns' },
+        previousSchedule: { source: 'yasno', schedule: retained } };
+    let offline = false;
+    const { context, content, indicator, freshness } = createApp(async url => {
+        if (offline) throw new Error('offline');
+        return response(url.includes('data/outages') ? { ...yasno } : {});
+    });
+    await settle();
+    assert.match(content.innerHTML, /01:00 — 02:00/);
+    assert.equal(indicator.textContent, 'Останнє оновлення: 30.12, 11:54 (ЯСНО)');
+    vm.runInContext("renderFreshness(Date.parse('2026-12-30T10:00:00Z'))", context);
+    assert.equal(freshness.hidden, true);
+    offline = true;
+    await vm.runInContext('loadSchedule()', context);
+    vm.runInContext("renderFreshness(Date.parse('2026-12-30T10:10:00Z'))", context);
+    assert.equal(freshness.hidden, false);
+    assert.equal(indicator.textContent, 'Останнє оновлення: 30.12, 11:54 (ЯСНО)');
+    offline = false;
+    yasno.lastUpdate = '2026-12-30T10:12:00Z';
+    await vm.runInContext('loadSchedule()', context);
+    assert.equal(indicator.textContent, 'Останнє оновлення: 30.12, 12:12 (ЯСНО)');
+    assert.match(content.innerHTML, /01:00 — 02:00/);
 });
 
 test('the emergency notice tracks successful Yasno fetches even when the upstream status stays unchanged', async () => {
@@ -296,23 +329,30 @@ test('temporary download failures retain the last schedule and show its actual a
 
 test('shows the address-selected schedule and skips providers with an unresolved group', async () => {
     const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+    assert.match(html, /id="schedule-group"/);
+    assert.doesNotMatch(html, /Любимівка, вул\. Центральна/);
     assert.doesNotMatch(html, /Нові графіки|Старі графіки|id="old-content"/);
     const dtek = { lastUpdate: '2026-11-01T08:00:00Z', days: [], group: null,
         schedules: { 1793484000: { 'GPV1.1': { 2: 'no' } } } };
     const day = start => ({ date: '2026-11-01', isToday: true, outages: [{ start, end: start + 60 }] });
     const yasno = { ...schedule, group: '5.2', days: [day(180)] };
-    const { context, content, indicator } = createApp(async url =>
+    const { context, content, indicator, subtitle } = createApp(async url =>
         response(url.includes('dtek-address') ? warning : url.includes('dtek-outages') ? dtek : yasno));
     await settle();
+    assert.equal(subtitle.hidden, false);
+    assert.equal(subtitle.textContent, 'Група 5.2');
     assert.match(content.innerHTML, /03:00 — 04:00/);
     assert.doesNotMatch(content.innerHTML, /05:00 — 06:00|01:00 — 02:00/);
     assert.equal(indicator.textContent, 'Останнє оновлення: 01.11, 08:00 (ЯСНО)');
     Object.assign(yasno, { group: '4.2', days: [day(300)] });
     await vm.runInContext('loadSchedule()', context);
+    assert.equal(subtitle.textContent, 'Група 4.2');
     assert.match(content.innerHTML, /05:00 — 06:00/);
     yasno.group = null;
     await vm.runInContext('loadSchedule()', context);
     assert.match(content.innerHTML, /Не вдалося визначити графік для черги цієї адреси/);
+    assert.equal(subtitle.hidden, true);
+    assert.equal(subtitle.textContent, '');
     assert.equal(indicator.hidden, true);
 });
 

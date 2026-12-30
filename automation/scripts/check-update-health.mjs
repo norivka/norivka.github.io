@@ -30,5 +30,11 @@ await Promise.all(Object.values(FILES).map(async file => {
 errors.push(...assessUpdateHealth(runs || [], files));
 if (errors.length) {
     for (const error of errors) console.error(error);
+    // Pages can lag behind the checked-out commit. Keep collection diagnostics separate.
+    const collection = require('../../.outage-run.json');
+    for (const [key, file] of Object.entries(FILES)) {
+        const error = collection.errors?.[key];
+        if (error) console.error(`Collection at ${collection.checkedAt} (${file}): ${String(error).split(/[\r\n]/, 1)[0]}`);
+    }
     process.exitCode = 1;
 } else console.log('Healthy: update dispatches and public data files are recent; no repeated run failures.');

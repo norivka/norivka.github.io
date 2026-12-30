@@ -10,6 +10,7 @@ try {
     const page = await context.newPage();
     page.setDefaultTimeout(45000);
     const response = await page.goto('https://www.dtek-dnem.com.ua/ua/shutdowns/', {
+        referer: 'https://www.dtek-dnem.com.ua/ua',
         waitUntil: 'domcontentloaded', timeout: 45000,
     });
     report.httpStatus = response?.status();
@@ -26,6 +27,10 @@ try {
         hasCsrf: await page.locator('meta[name="csrf-token"]').count() > 0,
         requestUnsuccessful: /Request unsuccessful/i.test(html),
     };
+    if (!report.page.hasSchedule && !report.page.hasCsrf && (report.httpStatus === 403 || report.page.hasProtectionScript)) {
+        const reason = report.page.hasProtectionScript ? 'protection page' : 'access denied';
+        throw new Error(`DTEK: ${reason} (initial HTTP ${report.httpStatus}, ${report.page.bytes} bytes)`);
+    }
     try {
         const data = dtek.processData(html);
         report.steps.push({ name: 'schedule', ok: true, data });
@@ -36,6 +41,7 @@ try {
             if (!csrf) throw new Error('No CSRF token in browser session');
             const response = await fetch('/ua/ajax', {
                 method: 'POST', credentials: 'same-origin', signal: AbortSignal.timeout(30000),
+                referrer: '/ua/shutdowns',
                 headers: { 'X-CSRF-Token': csrf, 'X-Requested-With': 'XMLHttpRequest', Accept: 'application/json' },
                 body: new URLSearchParams({ method: 'getHomeNum',
                     'data[0][name]': 'city', 'data[0][value]': 'с. Любимівка',
