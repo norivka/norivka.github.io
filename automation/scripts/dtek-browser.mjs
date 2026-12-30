@@ -8,13 +8,17 @@ const run = promisify(execFile);
 export async function fetchDtekBrowser(target = randomAddresses(1)[0]) {
     const cwd = fileURLToPath(new URL('..', import.meta.url));
     console.log('Preparing Chromium for DTEK schedule and address');
-    // ubuntu-24.04 hosted runners already have the Chromium runtime libraries.
-    // Avoid apt/font downloads on every refresh; only the headless binary is needed.
-    await run(process.execPath, ['node_modules/playwright/cli.js', 'install', '--only-shell', 'chromium'], {
+    // Use the full browser so Chromium supplies its own User-Agent and client hints.
+    await run(process.execPath, ['node_modules/playwright/cli.js', 'install', '--no-shell', 'chromium'], {
         cwd, timeout: 180000, killSignal: 'SIGKILL',
     });
     const probe = fileURLToPath(new URL('./diagnose-dtek-browser.mjs', import.meta.url));
-    const { stdout } = await run(process.execPath, [probe, '--machine', target.street, target.house], {
+    const command = [process.execPath, probe, '--machine', target.street, target.house];
+    if (process.platform === 'linux' && !process.env.DISPLAY) {
+        command.unshift('xvfb-run', '-a');
+    }
+    const [executable, ...args] = command;
+    const { stdout } = await run(executable, args, {
         timeout: 150000, killSignal: 'SIGKILL', maxBuffer: 2 * 1024 * 1024,
     });
     const line = stdout.split('\n').find(line => line.startsWith('DTEK_BROWSER_RESULT='));

@@ -6,13 +6,12 @@ import { randomAddresses } from '../lib/outage-address.js';
 // Read-only probe: no storage, publication, notifications or session export.
 const [street, house] = process.argv.slice(2).filter(arg => arg !== '--machine');
 const target = street && house ? { street, house } : randomAddresses(1)[0];
-const browser = await chromium.launch({ headless: process.env.HEADED !== 'true' });
+const browser = await chromium.launch({ headless: false });
 const report = { checkedAt: new Date().toISOString(), target, steps: [] };
 try {
     const context = await browser.newContext({
         locale: 'uk-UA',
         timezoneId: 'Europe/Kyiv',
-        userAgent: 'Mozilla/5.0 (X11; Linux x86_64; rv:162.0) Gecko/20100101 Firefox/162.0',
     });
     const page = await context.newPage();
     page.setDefaultTimeout(45000);
