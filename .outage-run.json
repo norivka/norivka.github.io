@@ -1,13 +1,13 @@
 {
-  "checkedAt": "2026-12-30T19:12:32.855Z",
+  "checkedAt": "2026-12-30T19:18:34.244Z",
   "target": {
-    "street": "вул. Передова",
-    "house": "7"
+    "street": "вул. Центральна",
+    "house": "5"
   },
   "attempts": [
     {
-      "street": "вул. Передова",
-      "house": "7"
+      "street": "вул. Центральна",
+      "house": "5"
     }
   ],
   "updated": [
@@ -15,8 +15,8 @@
     "yasnoGroup"
   ],
   "errors": {
-    "schedule": "browser: DTEK: protection page (initial HTTP 403, 916 bytes)",
-    "address": "browser: DTEK: protection page (initial HTTP 403, 916 bytes)"
+    "schedule": "browser: DTEK: protection page (initial HTTP 403, 918 bytes)",
+    "address": "browser: DTEK: protection page (initial HTTP 403, 918 bytes)"
   },
   "httpErrors": {},
   "recovered": [],
