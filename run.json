@@ -1,13 +1,13 @@
 {
-  "checkedAt": "2026-12-30T12:12:33.599Z",
+  "checkedAt": "2026-12-30T12:18:34.319Z",
   "target": {
-    "street": "вул. Передова",
-    "house": "9"
+    "street": "вул. Захисників України",
+    "house": "6"
   },
   "attempts": [
     {
-      "street": "вул. Передова",
-      "house": "9"
+      "street": "вул. Захисників України",
+      "house": "6"
     }
   ],
   "updated": [
@@ -15,8 +15,8 @@
     "yasnoGroup"
   ],
   "errors": {
-    "schedule": "browser: DTEK: protection page (initial HTTP 403, 915 bytes)",
-    "address": "browser: DTEK: protection page (initial HTTP 403, 915 bytes)"
+    "schedule": "browser: DTEK: protection page (initial HTTP 403, 916 bytes)",
+    "address": "browser: DTEK: protection page (initial HTTP 403, 916 bytes)"
   },
   "httpErrors": {},
   "recovered": [],
