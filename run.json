@@ -1,24 +1,23 @@
 {
-  "checkedAt": "2026-12-30T11:48:41.540Z",
+  "checkedAt": "2026-12-30T11:48:10.902Z",
   "target": {
-    "street": "вул. Захисників України",
-    "house": "23"
+    "street": "вул. Калинівка",
+    "house": "24"
   },
   "attempts": [
     {
-      "street": "вул. Захисників України",
-      "house": "23"
+      "street": "вул. Калинівка",
+      "house": "24"
     }
   ],
   "updated": [
     "yasno",
-    "yasnoGroup"
+    "schedule",
+    "yasnoGroup",
+    "address"
   ],
-  "errors": {
-    "schedule": "browser: DTEK: protection page (initial HTTP 403, 918 bytes)",
-    "address": "browser: DTEK: protection page (initial HTTP 403, 918 bytes)"
-  },
+  "errors": {},
   "httpErrors": {},
   "recovered": [],
-  "notify": true
+  "notify": false
 }
