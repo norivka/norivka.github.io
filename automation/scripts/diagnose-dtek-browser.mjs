@@ -6,7 +6,11 @@ import address from '../lib/process-dtek-address.js';
 const browser = await chromium.launch({ headless: process.env.HEADED !== 'true' });
 const report = { checkedAt: new Date().toISOString(), steps: [] };
 try {
-    const context = await browser.newContext({ locale: 'uk-UA', timezoneId: 'Europe/Kyiv' });
+    const context = await browser.newContext({
+        locale: 'uk-UA',
+        timezoneId: 'Europe/Kyiv',
+        userAgent: 'Mozilla/5.0 (X11; Linux x86_64; rv:162.0) Gecko/20100101 Firefox/162.0',
+    });
     const page = await context.newPage();
     page.setDefaultTimeout(45000);
     const response = await page.goto('https://www.dtek-dnem.com.ua/ua/shutdowns/', {
