@@ -1,5 +1,5 @@
 {
-  "lastUpdate": "2026-12-30T19:20:19.783Z",
+  "lastUpdate": "2026-12-30T19:24:37.646Z",
   "schedules": {
     "1.1": {
       "today": {
@@ -242,5 +242,5 @@
     "date": "2026-12-30T00:00:00+02:00",
     "status": "EmergencyShutdowns"
   },
-  "groupCheckedAt": "2026-12-30T19:20:19.789Z"
+  "groupCheckedAt": "2026-12-30T19:24:37.650Z"
 }
