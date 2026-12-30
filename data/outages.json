@@ -1,5 +1,5 @@
 {
-  "lastUpdate": "2026-12-30T18:30:39.758Z",
+  "lastUpdate": "2026-12-30T18:36:34.110Z",
   "schedules": {
     "1.1": {
       "today": {
@@ -242,24 +242,5 @@
     "date": "2026-12-30T00:00:00+02:00",
     "status": "EmergencyShutdowns"
   },
-  "groupCheckedAt": "2026-12-30T18:30:42.084Z",
-  "previousSchedule": {
-    "source": "dtek",
-    "schedule": {
-      "group": "GPV13.1",
-      "lastUpdate": "2026-12-30T11:49:02.563Z",
-      "days": [
-        {
-          "date": "2026-12-29T22:00:00.000Z",
-          "isToday": true,
-          "outages": [
-            {
-              "start": 720,
-              "end": 1170
-            }
-          ]
-        }
-      ]
-    }
-  }
+  "groupCheckedAt": "2026-12-30T18:37:25.452Z"
 }

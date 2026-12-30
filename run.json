@@ -1,13 +1,17 @@
 {
-  "checkedAt": "2026-12-30T18:30:39.568Z",
+  "checkedAt": "2026-12-30T18:36:34.110Z",
   "target": {
-    "street": "вул. Центральна",
-    "house": "23"
+    "street": "вул. Калинівка",
+    "house": "8"
   },
   "attempts": [
     {
-      "street": "вул. Центральна",
-      "house": "23"
+      "street": "вул. Набережна",
+      "house": "5"
+    },
+    {
+      "street": "вул. Калинівка",
+      "house": "8"
     }
   ],
   "updated": [
@@ -15,8 +19,8 @@
     "yasnoGroup"
   ],
   "errors": {
-    "schedule": "browser: DTEK: access denied (initial HTTP 403)",
-    "address": "browser: DTEK: access denied (initial HTTP 403)"
+    "schedule": "browser: DTEK: protection page (initial HTTP 403, 921 bytes)",
+    "address": "browser: DTEK: protection page (initial HTTP 403, 921 bytes)"
   },
   "httpErrors": {},
   "recovered": [],
