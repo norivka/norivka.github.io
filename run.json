@@ -1,13 +1,13 @@
 {
-  "checkedAt": "2026-12-30T19:20:19.783Z",
+  "checkedAt": "2026-12-30T19:24:37.646Z",
   "target": {
-    "street": "вул. Захисників України",
-    "house": "2"
+    "street": "вул. Набережна",
+    "house": "4"
   },
   "attempts": [
     {
-      "street": "вул. Захисників України",
-      "house": "2"
+      "street": "вул. Набережна",
+      "house": "4"
     }
   ],
   "updated": [
@@ -15,8 +15,8 @@
     "yasnoGroup"
   ],
   "errors": {
-    "schedule": "browser: DTEK: protection page (initial HTTP 403, 912 bytes)",
-    "address": "browser: DTEK: protection page (initial HTTP 403, 912 bytes)"
+    "schedule": "browser: DTEK: access denied (initial HTTP 403)",
+    "address": "browser: DTEK: access denied (initial HTTP 403)"
   },
   "httpErrors": {},
   "recovered": [],
