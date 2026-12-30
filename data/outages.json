@@ -1,5 +1,5 @@
 {
-  "lastUpdate": "2026-12-30T09:00:32.001Z",
+  "lastUpdate": "2026-12-30T09:06:31.766Z",
   "schedules": {
     "1.1": {
       "today": {
@@ -242,7 +242,7 @@
     "date": "2026-12-30T00:00:00+02:00",
     "status": "EmergencyShutdowns"
   },
-  "groupCheckedAt": "2026-12-30T09:00:32.001Z",
+  "groupCheckedAt": "2026-12-30T09:06:31.766Z",
   "previousSchedule": {
     "source": "yasno",
     "schedule": {
