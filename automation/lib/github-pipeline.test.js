@@ -9,6 +9,89 @@ const empty = { days: [], lastUpdate: '2026-11-05T00:00:00Z' };
 const address = { sub_type: '', start_date: '', end_date: '', lastUpdate: empty.lastUpdate };
 const initial = { groups: {}, days: [], address, revision: 'initial', addressNotificationVersion: 1 };
 
+test('samples all 150 street and house pairs without repeating even with the same random draw', () => {
+    const { randomAddresses } = require('./outage-address');
+    const targets = randomAddresses(150, () => 0);
+    const streets = ['вул. Центральна', 'вул. Захисників України', 'вул. Передова', 'вул. Калинівка', 'вул. Набережна'];
+    assert.deepEqual(targets, streets.flatMap(street =>
+        Array.from({ length: 30 }, (_, index) => ({ street, house: String(index + 1) }))));
+    assert.deepEqual(randomAddresses(1, () => 0.99999), [{ street: 'вул. Набережна', house: '30' }]);
+    assert.throws(() => randomAddresses(151), RangeError);
+});
+
+test('each retry gives DTEK and Yasno the same new address while retaining successful schedules', async () => {
+    const dtek = [];
+    const yasno = [];
+    let schedules = 0;
+    const result = await collectData({}, {
+        yasno: () => { schedules++; return empty; },
+        yasnoGroup: target => {
+            yasno.push(target);
+            if (yasno.length === 1) throw new Error('missing Yasno house');
+            return { group: String(yasno.length) };
+        },
+    }, {
+        sleep: async () => {},
+        browser: async target => {
+            dtek.push(target);
+            return { steps: [
+                { name: 'schedule', ok: true, data: empty },
+                dtek.length === 2 ? { name: 'address', ok: false, error: 'missing DTEK house' }
+                    : { name: 'address', ok: true, data: { ...address, group: 'GPV' + dtek.length } },
+            ] };
+        },
+    });
+    assert.equal(schedules, 1);
+    assert.equal(dtek.length, 3);
+    assert.equal(new Set(dtek.map(target => JSON.stringify(target))).size, 3);
+    assert.deepEqual(dtek, yasno);
+    assert.deepEqual(result.attempts, dtek);
+    assert.deepEqual(result.target, dtek[2]);
+    assert.deepEqual(result.errors, {});
+    assert.equal(result.data['yasno-group.json'].group, '3');
+    assert.equal(result.data['dtek-address.json'].group, 'GPV3');
+    assert.deepEqual(result.updated.sort(), ['address', 'schedule', 'yasno', 'yasnoGroup']);
+});
+
+test('exhausted retries never combine address results from different attempts', async () => {
+    const seen = [];
+    const result = await collectData({}, {
+        address: target => {
+            seen.push(target);
+            if (seen.length !== 1) throw new Error('missing DTEK house');
+            return address;
+        },
+        yasnoGroup: () => {
+            if (seen.length !== 2) throw new Error('missing Yasno house');
+            return { group: '5.2' };
+        },
+    }, { sleep: async () => {} });
+    assert.equal(seen.length, 3);
+    assert.deepEqual(result.target, seen[1]);
+    assert.deepEqual(result.updated, ['yasnoGroup']);
+    assert.equal(result.data['dtek-address.json'], undefined);
+    assert.equal(result.errors.address, 'missing DTEK house');
+});
+
+test('a newly resolved Yasno address does not inherit a previous DTEK group or push notice', async () => {
+    const stale = { ...address, group: 'GPV13.1', sub_type: 'Екстрені відключення' };
+    const result = await collectData({ 'dtek-address.json': stale }, {
+        yasnoGroup: () => ({ group: '5.2' }),
+    }, { browser: async () => ({ steps: [
+        { name: 'schedule', ok: true, data: { ...empty, schedules: {} } },
+        { name: 'address', ok: false, error: 'Address HTTP 403' },
+    ] }) });
+    assert.equal(result.data['dtek-outages.json'].group, null);
+    assert.deepEqual(result.data['dtek-address.json'], { ...stale, previousAddress: true });
+    assert.equal(result.attempts.length, 1);
+    const sent = [];
+    const errors = await notifySources({ ...result, states: { dtek: initial }, config, now: new Date(stale.lastUpdate),
+        wait: async () => {}, apiKey: 'test', send: async payload => { sent.push(payload); return { delivered: true }; },
+        acknowledge: async () => {} });
+    assert.deepEqual(errors, {});
+    assert.deepEqual(sent, []);
+});
+
 test('each provider follows its own address lookup when only assignments change', async () => {
     const now = new Date('2026-11-05T09:00:00Z');
     const timestamp = Date.parse('2026-11-05T00:00:00+02:00') / 1000;
@@ -16,7 +99,7 @@ test('each provider follows its own address lookup when only assignments change'
     const yasnoGroup = start => ({ today: { status: 'ScheduleApplies', date: '2026-11-05',
         slots: [{ type: 'Definite', start, end: start + 60 }] } });
     const yasno = { '1.1': yasnoGroup(0), '13.1': yasnoGroup(180) };
-    const house = reasons => processAddressData({ data: { 1: { ...address, sub_type_reason: reasons } } }, now);
+    const house = reasons => processAddressData({ data: { 1: { ...address, sub_type_reason: reasons } } }, '1', now);
     const first = await collectData({}, {
         schedule: () => processData('DisconSchedule.fact = ' + JSON.stringify({ data: dtek, today: timestamp }), now),
         address: () => house(['GPV1.1', 'GPV13.1']), yasno: () => processYasnoData(yasno, now),
@@ -96,7 +179,7 @@ test('one browser session supplies both DTEK feeds while Yasno is still loading'
 test('browser errors keep the previous DTEK data and timestamps for only the affected feeds', async () => {
     const previous = { 'dtek-outages.json': empty, 'dtek-address.json': address };
     const fresh = { ...empty, lastUpdate: '2026-11-06T00:00:00Z' };
-    const partial = await collectData(previous, {}, { browser: async () => ({ steps: [
+    const partial = await collectData(previous, {}, { sleep: async () => {}, browser: async () => ({ steps: [
         { name: 'schedule', ok: true, data: fresh }, { name: 'address', ok: false, error: 'No CSRF' },
     ] }) });
     assert.deepEqual(partial.updated, ['schedule']);
@@ -125,6 +208,7 @@ test('one browser session recovers both failed DTEK sources after HTTP retries',
         },
     });
     assert.equal(sessions, 1);
+    assert.equal(new Set(result.attempts.map(t => JSON.stringify(t))).size, 4);
     assert.deepEqual(result.errors, {});
     assert.deepEqual(result.httpErrors, { schedule: 'blocked', address: 'blocked' });
     assert.deepEqual(result.recovered, ['schedule', 'address']);

@@ -8,9 +8,11 @@ const require = createRequire(import.meta.url);
 const { FILES, collectData, collectionFailed, reportSourceErrors, waitForPublication, notifySources } = require('../lib/github-pipeline.js');
 const config = require('../push-config.json');
 const [phase, statePath, sitePath] = process.argv.slice(2);
-if (!['fetch', 'publish', 'notify', 'verify'].includes(phase) || !statePath || !sitePath) throw new Error('Usage: update-github.mjs fetch|publish|notify|verify STATE SITE');
-const state = resolve(statePath);
-const site = resolve(sitePath);
+if (phase !== 'probe' && (!['fetch', 'publish', 'notify', 'verify'].includes(phase) || !statePath || !sitePath)) {
+    throw new Error('Usage: update-github.mjs probe | (fetch|publish|notify|verify) STATE SITE');
+}
+const state = resolve(statePath ?? '.');
+const site = resolve(sitePath ?? '.');
 const read = path => JSON.parse(readFileSync(path, 'utf8'));
 const write = (path, data) => writeFileSync(path, JSON.stringify(data, null, 2) + '\n');
 const git = (dir, ...args) => execFileSync('git', ['-C', dir, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
@@ -30,23 +32,30 @@ function loadData(root = state) {
     return Object.fromEntries(Object.values(FILES).filter(file => existsSync(join(root, 'data', file)))
         .map(file => [file, read(join(root, 'data', file))]));
 }
-if (phase === 'fetch') {
+if (phase === 'fetch' || phase === 'probe') {
     const now = new Date();
-    const result = await collectData(loadData(), {
+    const result = await collectData(phase === 'probe' ? {} : loadData(), {
         // Uncomment both loaders to restore direct DTEK HTTP with Chromium as a fallback.
         // schedule: () => providers.fetchSchedule(now),
-        // address: () => providers.fetchAddress(now),
+        // address: target => providers.fetchAddress(target),
         yasno: () => providers.fetchYasno(now),
-        yasnoGroup: () => providers.fetchYasnoGroup(now),
+        yasnoGroup: target => providers.fetchYasnoGroup(target),
     }, { browser: fetchDtekBrowser });
-    mkdirSync(join(state, 'data'), { recursive: true });
-    for (const [file, data] of Object.entries(result.data)) write(join(state, 'data', file), data);
-    write(join(state, 'run.json'), { checkedAt: now.toISOString(), updated: result.updated,
-        errors: result.errors, httpErrors: result.httpErrors, recovered: result.recovered,
-        notify: process.env.NOTIFY !== 'false' });
-    commit(state, 'outage-state', ['data', 'run.json'], 'Update collected outage data');
-    console.log(JSON.stringify({ updated: result.updated, errors: result.errors, recovered: result.recovered }));
-    reportSourceErrors(result.errors);
+    const run = { checkedAt: now.toISOString(), target: result.target, attempts: result.attempts,
+        updated: result.updated, errors: result.errors, httpErrors: result.httpErrors, recovered: result.recovered };
+    if (phase === 'probe') {
+        const groups = Object.fromEntries(['address', 'yasnoGroup'].filter(key => result.updated.includes(key))
+            .map(key => [key, result.data[FILES[key]].group]));
+        console.log(JSON.stringify({ ...run, groups }));
+        if (Object.keys(result.errors).length) process.exitCode = 1;
+    } else {
+        mkdirSync(join(state, 'data'), { recursive: true });
+        for (const [file, data] of Object.entries(result.data)) write(join(state, 'data', file), data);
+        write(join(state, 'run.json'), { ...run, notify: process.env.NOTIFY !== 'false' });
+        commit(state, 'outage-state', ['data', 'run.json'], 'Update collected outage data');
+        console.log(JSON.stringify(run));
+        reportSourceErrors(result.errors);
+    }
 } else if (phase === 'publish') {
     mkdirSync(join(site, 'data'), { recursive: true });
     for (const file of Object.keys(loadData())) copyFileSync(join(state, 'data', file), join(site, 'data', file));

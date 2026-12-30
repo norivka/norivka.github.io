@@ -5,6 +5,8 @@ script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 session_dir="$(mktemp -d)"
 trap 'rm -rf -- "$session_dir"' EXIT
 
+mapfile -t targets < <(node "${script_dir}/outage-address.js")
+
 fetch_address() {
   # Establish our own session; this never depends on a valid parsed schedule.
   # The trailing slash avoids the protection response seen on /ua/shutdowns.
@@ -36,14 +38,15 @@ fetch_address() {
     --data-urlencode 'data[0][name]=city' \
     --data-urlencode 'data[0][value]=с. Любимівка' \
     --data-urlencode 'data[1][name]=street' \
-    --data-urlencode 'data[1][value]=вул. Центральна' \
+    --data-urlencode "data[1][value]=${street}" \
     --data-urlencode 'data[2][name]=updateFact' \
     --data-urlencode "data[2][value]=${update_fact}" \
     --output raw-dtek-address.json || return 1
-  node "${script_dir}/process-dtek-address.js"
+  node "${script_dir}/process-dtek-address.js" "$house"
 }
 
 for attempt in 1 2 3; do
+  IFS=$'\t' read -r street house <<< "${targets[attempt-1]}"
   echo "Fetching and processing DTEK address information (attempt ${attempt}/3)..."
   if fetch_address; then
     exit 0

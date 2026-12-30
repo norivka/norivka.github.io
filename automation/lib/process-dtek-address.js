@@ -1,5 +1,7 @@
 const { normalizeGroup } = require('./group-schedule');
 
+const AJAX_ACCEPT = 'application/json, text/javascript, */*; q=0.01';
+
 function formatUpdateFact(now = new Date()) {
     const parts = new Intl.DateTimeFormat('uk-UA', {
         timeZone: 'Europe/Kyiv', year: 'numeric', month: '2-digit', day: '2-digit'
@@ -8,13 +10,23 @@ function formatUpdateFact(now = new Date()) {
     return `${values.day}.${values.month}.${values.year} 00:00`;
 }
 
-function processAddressData(response, now = new Date()) {
-    const address = response?.data?.['1'];
+// getHomeNum returns the entire street. Only the local parser needs the house.
+function streetForm(street, now = new Date()) {
+    return {
+        method: 'getHomeNum',
+        'data[0][name]': 'city', 'data[0][value]': 'с. Любимівка',
+        'data[1][name]': 'street', 'data[1][value]': street,
+        'data[2][name]': 'updateFact', 'data[2][value]': formatUpdateFact(now),
+    };
+}
+
+function processAddressData(response, house, now = new Date()) {
+    const address = response?.data?.[house];
     const fields = ['sub_type', 'start_date', 'end_date'];
     if (response?.result === false || !address || typeof address !== 'object' || Array.isArray(address) ||
         fields.some(field => !Object.hasOwn(address, field) ||
             (address[field] !== null && typeof address[field] !== 'string'))) {
-        throw new Error('Invalid DTEK address response: expected fields for house 1');
+        throw new Error(`Invalid DTEK address response: expected fields for house ${house}`);
     }
 
     const reasons = typeof address.sub_type_reason === 'object' ? address.sub_type_reason : null;
@@ -50,10 +62,12 @@ if (require.main === module) {
             console.log(extractCsrfHeader(fs.readFileSync(process.argv[3], 'utf8')));
         } else {
             const response = JSON.parse(fs.readFileSync('raw-dtek-address.json', 'utf8'));
-            const output = processAddressData(response);
+            const house = process.argv[2];
+            if (!house) throw new Error('A house number is required');
+            const output = processAddressData(response, house);
             fs.mkdirSync('data', { recursive: true });
             fs.writeFileSync('data/dtek-address.json', JSON.stringify(output, null, 2));
-            console.log('Successfully processed DTEK address information for house 1');
+            console.log(`Successfully processed DTEK address information for house ${house}`);
         }
     } catch (error) {
         console.error('Error processing DTEK address information:', error.message);
@@ -61,4 +75,4 @@ if (require.main === module) {
     }
 }
 
-module.exports = { formatUpdateFact, processAddressData, extractCsrfHeader };
+module.exports = { AJAX_ACCEPT, streetForm, formatUpdateFact, processAddressData, extractCsrfHeader };

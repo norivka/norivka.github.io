@@ -1,10 +1,13 @@
 import { chromium } from 'playwright';
 import dtek from '../lib/process-dtek-data.js';
 import address from '../lib/process-dtek-address.js';
+import { randomAddresses } from '../lib/outage-address.js';
 
 // Read-only probe: no storage, publication, notifications or session export.
+const [street, house] = process.argv.slice(2).filter(arg => arg !== '--machine');
+const target = street && house ? { street, house } : randomAddresses(1)[0];
 const browser = await chromium.launch({ headless: process.env.HEADED !== 'true' });
-const report = { checkedAt: new Date().toISOString(), steps: [] };
+const report = { checkedAt: new Date().toISOString(), target, steps: [] };
 try {
     const context = await browser.newContext({
         locale: 'uk-UA',
@@ -40,22 +43,19 @@ try {
         report.steps.push({ name: 'schedule', ok: true, data });
     } catch (error) { report.steps.push({ name: 'schedule', ok: false, error: error.message }); }
     try {
-        const result = await page.evaluate(async updateFact => {
+        const result = await page.evaluate(async ({ form, accept }) => {
             const csrf = document.querySelector('meta[name="csrf-token"]')?.content;
             if (!csrf) throw new Error('No CSRF token in browser session');
             const response = await fetch('/ua/ajax', {
                 method: 'POST', credentials: 'same-origin', signal: AbortSignal.timeout(30000),
                 referrer: '/ua/shutdowns',
-                headers: { 'X-CSRF-Token': csrf, 'X-Requested-With': 'XMLHttpRequest', Accept: 'application/json' },
-                body: new URLSearchParams({ method: 'getHomeNum',
-                    'data[0][name]': 'city', 'data[0][value]': 'с. Любимівка',
-                    'data[1][name]': 'street', 'data[1][value]': 'вул. Центральна',
-                    'data[2][name]': 'updateFact', 'data[2][value]': updateFact }),
+                headers: { 'X-CSRF-Token': csrf, 'X-Requested-With': 'XMLHttpRequest', Accept: accept },
+                body: new URLSearchParams(form),
             });
             if (!response.ok) throw new Error(`Address HTTP ${response.status}`);
             return response.json();
-        }, address.formatUpdateFact());
-        report.steps.push({ name: 'address', ok: true, data: address.processAddressData(result) });
+        }, { form: address.streetForm(target.street), accept: address.AJAX_ACCEPT });
+        report.steps.push({ name: 'address', ok: true, data: address.processAddressData(result, target.house) });
     } catch (error) { report.steps.push({ name: 'address', ok: false, error: error.message }); }
 } catch (error) {
     report.steps.push({ name: 'browser', ok: false, error: error.message });

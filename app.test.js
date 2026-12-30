@@ -102,6 +102,16 @@ test('upstream message markup is rendered as literal text', async () => {
     assert.equal(notice.innerHTML, '');
 });
 
+test('a notice retained for a previous house cannot hide the current Yasno emergency', async () => {
+    const { notice, emergency } = createApp(async url => response(
+        url.includes('dtek-address') ? { ...warning, previousAddress: true } :
+            url.includes('dtek-outages') ? {} : { ...schedule, today: { status: 'EmergencyShutdowns' } }
+    ));
+    await settle();
+    assert.equal(notice.hidden, true);
+    assert.equal(emergency.hidden, false);
+});
+
 test('compares both timestamps on every refresh, including ties and legacy source links', async () => {
     const dtek = { ...schedule, group: 'GPV13.1',
         days: [{ isToday: true, date: '2026-11-01', outages: [{ start: 60, end: 120 }] }] };

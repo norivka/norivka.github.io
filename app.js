@@ -119,7 +119,7 @@ function renderDtekNotice(data) {
     const notice = document.getElementById('dtek-notice');
     notice.replaceChildren();
     const fields = [data?.sub_type, data?.start_date, data?.end_date];
-    const hasNotice = fields.some(value => typeof value === 'string' && value.trim());
+    const hasNotice = !data?.previousAddress && fields.some(value => typeof value === 'string' && value.trim());
     notice.hidden = !hasNotice;
     updateYasnoNoticeVisibility();
     if (notice.hidden) return;

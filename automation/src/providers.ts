@@ -33,6 +33,7 @@ export async function readBody(response: Response, limit = 2 * 1024 * 1024): Pro
 }
 
 type HttpTrace = Record<string, unknown>[];
+type OutageAddress = { street: string; house: string };
 
 async function request(url: string, init: RequestInit = {}, trace?: HttpTrace): Promise<Response> {
     const response = await fetch(url, { ...init, signal: AbortSignal.timeout(30000) });
@@ -67,28 +68,23 @@ export async function fetchSchedule(now = new Date(), trace?: HttpTrace) {
     return dtek.processData(html, now);
 }
 
-export async function fetchAddress(now = new Date(), trace?: HttpTrace) {
+export async function fetchAddress(target: OutageAddress, now = new Date(), trace?: HttpTrace) {
     // A fresh cookie jar belongs to this refresh only, just as in the shell fetcher.
     const session = await request(DTEK_PAGE, { headers: DTEK_HEADERS }, trace);
     const cookies = session.headers.getSetCookie().map(cookie => cookie.split(';', 1)[0]).join('; ');
     const html = await readBody(session);
     const csrf = address.extractCsrfHeader(html).slice('X-CSRF-Token: '.length);
-    const body = new URLSearchParams({
-        method: 'getHomeNum',
-        'data[0][name]': 'city', 'data[0][value]': 'с. Любимівка',
-        'data[1][name]': 'street', 'data[1][value]': 'вул. Центральна',
-        'data[2][name]': 'updateFact', 'data[2][value]': address.formatUpdateFact(now),
-    });
+    const body = new URLSearchParams(address.streetForm(target.street, now));
     const response = await request('https://www.dtek-dnem.com.ua/ua/ajax', {
         method: 'POST', body,
         headers: {
             ...DTEK_HEADERS,
             Cookie: cookies, 'X-CSRF-Token': csrf,
             Origin: 'https://www.dtek-dnem.com.ua',
-            'X-Requested-With': 'XMLHttpRequest', Accept: 'application/json',
+            'X-Requested-With': 'XMLHttpRequest', Accept: address.AJAX_ACCEPT,
         },
     }, trace);
-    return address.processAddressData(JSON.parse(await readBody(response)), now);
+    return address.processAddressData(JSON.parse(await readBody(response)), target.house, now);
 }
 
 export async function fetchYasno(now = new Date()) {
@@ -114,10 +110,10 @@ async function yasnoAddressId(path: string, value: string, parent: Record<string
     return String(matches[0].id);
 }
 
-export async function fetchYasnoGroup(now = new Date()) {
+export async function fetchYasnoGroup(target: OutageAddress, now = new Date()) {
     const cityId = await yasnoAddressId('cities', 'с. Любимівка');
-    const streetId = await yasnoAddressId('streets', 'вул. Центральна', { cityId });
-    const houseId = await yasnoAddressId('houses', '1', { cityId, streetId });
+    const streetId = await yasnoAddressId('streets', target.street, { cityId });
+    const houseId = await yasnoAddressId('houses', target.house, { cityId, streetId });
     const { group, subgroup } = await yasnoAddressLookup('group', { cityId, streetId, houseId });
     if (![group, subgroup].every(n => Number.isSafeInteger(n) && n > 0)) {
         throw new Error('Invalid Yasno address group');
@@ -127,17 +123,17 @@ export async function fetchYasnoGroup(now = new Date()) {
 
 // Runs the direct HTTP providers for the manual diagnostic workflow.
 // The same module is imported directly by Node on the GitHub runner.
-export async function diagnoseDtek(now = new Date()) {
+export async function diagnoseDtek(target: OutageAddress, now = new Date()) {
     const steps = [];
-    for (const [name, load] of [['schedule', fetchSchedule], ['address', fetchAddress]] as const) {
+    for (const name of ['schedule', 'address']) {
         const requests: HttpTrace = [];
         try {
-            const data = await load(now, requests);
+            const data = name === 'schedule' ? await fetchSchedule(now, requests) : await fetchAddress(target, now, requests);
             steps.push({ name, ok: true, requests, data });
         } catch (error) {
             steps.push({ name, ok: false, requests,
                 error: error instanceof Error ? error.message : 'Request failed' });
         }
     }
-    return { checkedAt: now.toISOString(), steps };
+    return { checkedAt: now.toISOString(), target, steps };
 }

@@ -11,21 +11,34 @@ const address = {
     start_date: '23:16 31.10.2026',
     end_date: '10:50 01.11.2026'
 };
-const validResponse = JSON.stringify({ result: true, data: { '1': address } });
+const validResponse = JSON.stringify({ result: true, data: Object.fromEntries(
+    Array.from({ length: 30 }, (_, i) => [String(i + 1), { ...address, sub_type_reason: [String(i + 1)] }])
+) });
 const sessionPage = '<meta name="csrf-token" content="test-token">';
 const shutdowns = 'https://www.dtek-dnem.com.ua/ua/shutdowns';
 
-test('direct DTEK requests send the shutdowns referer for both page loads and the address POST', async t => {
+test('direct DTEK requests send the shutdowns referer and use the AJAX Accept header only for the address POST', async t => {
     const { fetchSchedule, fetchAddress } = await import('../src/providers.ts');
     const calls = [];
     t.mock.method(globalThis, 'fetch', async (url, init) => {
-        calls.push([init.method || 'GET', new Headers(init.headers).get('referer')]);
+        const headers = new Headers(init.headers);
+        if (init.method === 'POST') assert.deepEqual(Object.fromEntries(init.body), {
+            method: 'getHomeNum',
+            'data[0][name]': 'city', 'data[0][value]': 'с. Любимівка',
+            'data[1][name]': 'street', 'data[1][value]': 'вул. Захисників України',
+            'data[2][name]': 'updateFact', 'data[2][value]': '05.11.2026 00:00',
+        });
+        calls.push([init.method || 'GET', headers.get('referer'), headers.get('accept')]);
         return new Response(init.method === 'POST' ? validResponse
             : sessionPage + '<script>DisconSchedule.fact = {"data":[],"today":1793224800};</script>');
     });
     await fetchSchedule();
-    await fetchAddress();
-    assert.deepEqual(calls, [['GET', shutdowns], ['GET', shutdowns], ['POST', shutdowns]]);
+    const data = await fetchAddress({ street: 'вул. Захисників України', house: '30' }, new Date('2026-11-05T09:00:00Z'));
+    assert.equal(data.group, 'GPV30');
+    assert.deepEqual(calls, [
+        ['GET', shutdowns, null], ['GET', shutdowns, null],
+        ['POST', shutdowns, 'application/json, text/javascript, */*; q=0.01'],
+    ]);
 });
 
 function inTempDirectory(callback) {
@@ -50,17 +63,17 @@ test('updateFact uses Kyiv midnight across UTC date boundaries, seasons and DST 
     ]) assert.equal(formatUpdateFact(new Date(instant)), expected);
 });
 
-test('only house 1 and requested fields are published, with independent timestamps', () => {
+test('only the selected house and requested fields are published, with independent timestamps', () => {
     const now = new Date('2026-11-01T06:40:00Z');
     assert.deepEqual(processAddressData({
         result: true, updateTimestamp: '08:31 01.11.2026',
         data: { '1': { ...address, type: '2', sub_type_reason: ['GPV13.1', 'GPV3.2'] },
             '2': { ...address, sub_type_reason: ['GPV1.1'] }, '16': {} }
-    }, now), {
+    }, '1', now), {
         source: 'DTEK', lastUpdate: now.toISOString(), sourceUpdate: '08:31 01.11.2026',
         group: 'GPV13.1', secondGroup: 'GPV3.2', ...address
     });
-    assert.throws(() => processAddressData({ data: { '2': address } }), /house 1/);
+    assert.throws(() => processAddressData({ data: { '1': address, '20': address } }, '2'), /house 2/);
 });
 
 test('valid empty fields clear old address warnings without changing schedules', () => {
@@ -68,7 +81,7 @@ test('valid empty fields clear old address warnings without changing schedules',
         fs.writeFileSync(path.join(cwd, 'raw-dtek-address.json'), JSON.stringify({
             result: true, data: { '1': { sub_type: ' ', start_date: null, end_date: '' } }
         }));
-        const result = spawnSync(process.execPath, [path.join(__dirname, 'process-dtek-address.js')], {
+        const result = spawnSync(process.execPath, [path.join(__dirname, 'process-dtek-address.js'), '1'], {
             cwd, encoding: 'utf8'
         });
         assert.equal(result.status, 0, result.stderr);
@@ -87,7 +100,7 @@ test('protection pages, missing houses and malformed responses preserve publishe
         JSON.stringify({ data: { '1': { ...address, start_date: 1 } } })]) {
         inTempDirectory(cwd => {
             fs.writeFileSync(path.join(cwd, 'raw-dtek-address.json'), raw);
-            const result = spawnSync(process.execPath, [path.join(__dirname, 'process-dtek-address.js')], {
+            const result = spawnSync(process.execPath, [path.join(__dirname, 'process-dtek-address.js'), '1'], {
                 cwd, encoding: 'utf8'
             });
             assert.notEqual(result.status, 0);
@@ -146,12 +159,15 @@ test('address fetch creates its own session and sends CSRF, cookies, AJAX header
     const { args, headers } = result.calls[1];
     for (const expected of [
         'https://www.dtek-dnem.com.ua/ua/ajax', '--cookie',
+        'Accept: application/json, text/javascript, */*; q=0.01',
         'Content-Type: application/x-www-form-urlencoded; charset=UTF-8',
         'X-Requested-With: XMLHttpRequest', 'method=getHomeNum',
         'data[0][name]=city', 'data[0][value]=с. Любимівка',
-        'data[1][name]=street', 'data[1][value]=вул. Центральна',
+        'data[1][name]=street',
         'data[2][name]=updateFact', `data[2][value]=${formatUpdateFact()}`
     ]) assert.ok(args.includes(expected), expected);
+    assert.ok(args.some(arg => /^data\[1\]\[value\]=вул\. (Центральна|Захисників України|Передова|Калинівка|Набережна)$/.test(arg)));
+    assert.match(JSON.parse(result.output).group, /^GPV([1-9]|[12]\d|30)$/);
     assert.equal(headers.trim(), 'X-CSRF-Token: test-token');
     assert.equal(JSON.parse(result.output).sub_type, address.sub_type);
     assert.equal(result.schedule, 'previous schedule');

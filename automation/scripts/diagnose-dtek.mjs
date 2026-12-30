@@ -4,10 +4,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { diagnoseDtek } from '../src/providers.ts';
+import { randomAddresses } from '../lib/outage-address.js';
 
 // Import the exact production providers, including headers, cookie handling,
 // CSRF extraction, form encoding, timeouts and response validation.
-console.log(JSON.stringify({ transport: 'production-fetch', ...await diagnoseDtek() }));
+const [target] = randomAddresses(1);
+console.log(JSON.stringify({ transport: 'production-fetch', ...await diagnoseDtek(target) }));
 
 // Separately exercise the surviving curl scripts, including the address POST.
 // These are the current repository's scripts, not recovered deleted workflows.
