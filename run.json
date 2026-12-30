@@ -1,13 +1,13 @@
 {
-  "checkedAt": "2026-12-30T19:42:34.280Z",
+  "checkedAt": "2026-12-30T19:48:29.700Z",
   "target": {
     "street": "вул. Передова",
-    "house": "1"
+    "house": "30"
   },
   "attempts": [
     {
       "street": "вул. Передова",
-      "house": "1"
+      "house": "30"
     }
   ],
   "updated": [
