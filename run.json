@@ -1,13 +1,13 @@
 {
-  "checkedAt": "2026-12-30T19:18:34.244Z",
+  "checkedAt": "2026-12-30T19:20:19.783Z",
   "target": {
-    "street": "вул. Центральна",
-    "house": "5"
+    "street": "вул. Захисників України",
+    "house": "2"
   },
   "attempts": [
     {
-      "street": "вул. Центральна",
-      "house": "5"
+      "street": "вул. Захисників України",
+      "house": "2"
     }
   ],
   "updated": [
@@ -15,8 +15,8 @@
     "yasnoGroup"
   ],
   "errors": {
-    "schedule": "browser: DTEK: protection page (initial HTTP 403, 918 bytes)",
-    "address": "browser: DTEK: protection page (initial HTTP 403, 918 bytes)"
+    "schedule": "browser: DTEK: protection page (initial HTTP 403, 912 bytes)",
+    "address": "browser: DTEK: protection page (initial HTTP 403, 912 bytes)"
   },
   "httpErrors": {},
   "recovered": [],
