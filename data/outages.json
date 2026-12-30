@@ -1,15 +1,15 @@
 {
-  "lastUpdate": "2026-12-30T22:00:32.951Z",
+  "lastUpdate": "2026-12-30T22:06:31.505Z",
   "schedules": {
     "1.1": {
       "today": {
         "slots": [],
-        "date": "2026-12-30T00:00:00+02:00",
+        "date": "2026-12-31T00:00:00+02:00",
         "status": "EmergencyShutdowns"
       },
       "tomorrow": {
         "slots": [],
-        "date": "2026-12-31T00:00:00+02:00",
+        "date": "2027-01-01T00:00:00+02:00",
         "status": "EmergencyShutdowns"
       },
       "updatedOn": "2026-12-30T05:57:57+00:00"
@@ -17,12 +17,12 @@
     "2.1": {
       "today": {
         "slots": [],
-        "date": "2026-12-30T00:00:00+02:00",
+        "date": "2026-12-31T00:00:00+02:00",
         "status": "EmergencyShutdowns"
       },
       "tomorrow": {
         "slots": [],
-        "date": "2026-12-31T00:00:00+02:00",
+        "date": "2027-01-01T00:00:00+02:00",
         "status": "EmergencyShutdowns"
       },
       "updatedOn": "2026-12-30T05:57:57+00:00"
@@ -30,12 +30,12 @@
     "3.1": {
       "today": {
         "slots": [],
-        "date": "2026-12-30T00:00:00+02:00",
+        "date": "2026-12-31T00:00:00+02:00",
         "status": "EmergencyShutdowns"
       },
       "tomorrow": {
         "slots": [],
-        "date": "2026-12-31T00:00:00+02:00",
+        "date": "2027-01-01T00:00:00+02:00",
         "status": "EmergencyShutdowns"
       },
       "updatedOn": "2026-12-30T05:57:57+00:00"
@@ -43,12 +43,12 @@
     "4.1": {
       "today": {
         "slots": [],
-        "date": "2026-12-30T00:00:00+02:00",
+        "date": "2026-12-31T00:00:00+02:00",
         "status": "EmergencyShutdowns"
       },
       "tomorrow": {
         "slots": [],
-        "date": "2026-12-31T00:00:00+02:00",
+        "date": "2027-01-01T00:00:00+02:00",
         "status": "EmergencyShutdowns"
       },
       "updatedOn": "2026-12-30T05:57:57+00:00"
@@ -56,12 +56,12 @@
     "5.1": {
       "today": {
         "slots": [],
-        "date": "2026-12-30T00:00:00+02:00",
+        "date": "2026-12-31T00:00:00+02:00",
         "status": "EmergencyShutdowns"
       },
       "tomorrow": {
         "slots": [],
-        "date": "2026-12-31T00:00:00+02:00",
+        "date": "2027-01-01T00:00:00+02:00",
         "status": "EmergencyShutdowns"
       },
       "updatedOn": "2026-12-30T05:57:57+00:00"
@@ -69,12 +69,12 @@
     "6.1": {
       "today": {
         "slots": [],
-        "date": "2026-12-30T00:00:00+02:00",
+        "date": "2026-12-31T00:00:00+02:00",
         "status": "EmergencyShutdowns"
       },
       "tomorrow": {
         "slots": [],
-        "date": "2026-12-31T00:00:00+02:00",
+        "date": "2027-01-01T00:00:00+02:00",
         "status": "EmergencyShutdowns"
       },
       "updatedOn": "2026-12-30T05:57:57+00:00"
@@ -82,12 +82,12 @@
     "7.1": {
       "today": {
         "slots": [],
-        "date": "2026-12-30T00:00:00+02:00",
+        "date": "2026-12-31T00:00:00+02:00",
         "status": "EmergencyShutdowns"
       },
       "tomorrow": {
         "slots": [],
-        "date": "2026-12-31T00:00:00+02:00",
+        "date": "2027-01-01T00:00:00+02:00",
         "status": "EmergencyShutdowns"
       },
       "updatedOn": "2026-12-30T05:57:57+00:00"
@@ -95,12 +95,12 @@
     "8.1": {
       "today": {
         "slots": [],
-        "date": "2026-12-30T00:00:00+02:00",
+        "date": "2026-12-31T00:00:00+02:00",
         "status": "EmergencyShutdowns"
       },
       "tomorrow": {
         "slots": [],
-        "date": "2026-12-31T00:00:00+02:00",
+        "date": "2027-01-01T00:00:00+02:00",
         "status": "EmergencyShutdowns"
       },
       "updatedOn": "2026-12-30T05:57:57+00:00"
@@ -108,12 +108,12 @@
     "9.1": {
       "today": {
         "slots": [],
-        "date": "2026-12-30T00:00:00+02:00",
+        "date": "2026-12-31T00:00:00+02:00",
         "status": "EmergencyShutdowns"
       },
       "tomorrow": {
         "slots": [],
-        "date": "2026-12-31T00:00:00+02:00",
+        "date": "2027-01-01T00:00:00+02:00",
         "status": "EmergencyShutdowns"
       },
       "updatedOn": "2026-12-30T05:57:57+00:00"
@@ -121,12 +121,12 @@
     "10.1": {
       "today": {
         "slots": [],
-        "date": "2026-12-30T00:00:00+02:00",
+        "date": "2026-12-31T00:00:00+02:00",
         "status": "EmergencyShutdowns"
       },
       "tomorrow": {
         "slots": [],
-        "date": "2026-12-31T00:00:00+02:00",
+        "date": "2027-01-01T00:00:00+02:00",
         "status": "EmergencyShutdowns"
       },
       "updatedOn": "2026-12-30T05:57:57+00:00"
@@ -134,12 +134,12 @@
     "11.1": {
       "today": {
         "slots": [],
-        "date": "2026-12-30T00:00:00+02:00",
+        "date": "2026-12-31T00:00:00+02:00",
         "status": "EmergencyShutdowns"
       },
       "tomorrow": {
         "slots": [],
-        "date": "2026-12-31T00:00:00+02:00",
+        "date": "2027-01-01T00:00:00+02:00",
         "status": "EmergencyShutdowns"
       },
       "updatedOn": "2026-12-30T05:57:57+00:00"
@@ -147,12 +147,12 @@
     "12.1": {
       "today": {
         "slots": [],
-        "date": "2026-12-30T00:00:00+02:00",
+        "date": "2026-12-31T00:00:00+02:00",
         "status": "EmergencyShutdowns"
       },
       "tomorrow": {
         "slots": [],
-        "date": "2026-12-31T00:00:00+02:00",
+        "date": "2027-01-01T00:00:00+02:00",
         "status": "EmergencyShutdowns"
       },
       "updatedOn": "2026-12-30T05:57:57+00:00"
@@ -160,12 +160,12 @@
     "13.1": {
       "today": {
         "slots": [],
-        "date": "2026-12-30T00:00:00+02:00",
+        "date": "2026-12-31T00:00:00+02:00",
         "status": "EmergencyShutdowns"
       },
       "tomorrow": {
         "slots": [],
-        "date": "2026-12-31T00:00:00+02:00",
+        "date": "2027-01-01T00:00:00+02:00",
         "status": "EmergencyShutdowns"
       },
       "updatedOn": "2026-12-30T05:57:57+00:00"
@@ -173,12 +173,12 @@
     "14.1": {
       "today": {
         "slots": [],
-        "date": "2026-12-30T00:00:00+02:00",
+        "date": "2026-12-31T00:00:00+02:00",
         "status": "EmergencyShutdowns"
       },
       "tomorrow": {
         "slots": [],
-        "date": "2026-12-31T00:00:00+02:00",
+        "date": "2027-01-01T00:00:00+02:00",
         "status": "EmergencyShutdowns"
       },
       "updatedOn": "2026-12-30T05:57:57+00:00"
@@ -186,12 +186,12 @@
     "15.1": {
       "today": {
         "slots": [],
-        "date": "2026-12-30T00:00:00+02:00",
+        "date": "2026-12-31T00:00:00+02:00",
         "status": "EmergencyShutdowns"
       },
       "tomorrow": {
         "slots": [],
-        "date": "2026-12-31T00:00:00+02:00",
+        "date": "2027-01-01T00:00:00+02:00",
         "status": "EmergencyShutdowns"
       },
       "updatedOn": "2026-12-30T05:57:57+00:00"
@@ -199,12 +199,12 @@
     "16.1": {
       "today": {
         "slots": [],
-        "date": "2026-12-30T00:00:00+02:00",
+        "date": "2026-12-31T00:00:00+02:00",
         "status": "EmergencyShutdowns"
       },
       "tomorrow": {
         "slots": [],
-        "date": "2026-12-31T00:00:00+02:00",
+        "date": "2027-01-01T00:00:00+02:00",
         "status": "EmergencyShutdowns"
       },
       "updatedOn": "2026-12-30T05:57:57+00:00"
@@ -212,12 +212,12 @@
     "17.1": {
       "today": {
         "slots": [],
-        "date": "2026-12-30T00:00:00+02:00",
+        "date": "2026-12-31T00:00:00+02:00",
         "status": "EmergencyShutdowns"
       },
       "tomorrow": {
         "slots": [],
-        "date": "2026-12-31T00:00:00+02:00",
+        "date": "2027-01-01T00:00:00+02:00",
         "status": "EmergencyShutdowns"
       },
       "updatedOn": "2026-12-30T05:57:57+00:00"
@@ -225,12 +225,12 @@
     "18.1": {
       "today": {
         "slots": [],
-        "date": "2026-12-30T00:00:00+02:00",
+        "date": "2026-12-31T00:00:00+02:00",
         "status": "EmergencyShutdowns"
       },
       "tomorrow": {
         "slots": [],
-        "date": "2026-12-31T00:00:00+02:00",
+        "date": "2027-01-01T00:00:00+02:00",
         "status": "EmergencyShutdowns"
       },
       "updatedOn": "2026-12-30T05:57:57+00:00"
@@ -239,8 +239,8 @@
   "group": "13.1",
   "days": [],
   "today": {
-    "date": "2026-12-30T00:00:00+02:00",
+    "date": "2026-12-31T00:00:00+02:00",
     "status": "EmergencyShutdowns"
   },
-  "groupCheckedAt": "2026-12-30T22:00:40.463Z"
+  "groupCheckedAt": "2026-12-30T22:06:31.514Z"
 }
