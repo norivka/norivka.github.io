@@ -1,5 +1,5 @@
 {
-  "lastUpdate": "2026-12-30T10:00:36.001Z",
+  "lastUpdate": "2026-12-30T18:48:31.671Z",
   "schedules": {
     "1.1": {
       "today": {
@@ -242,24 +242,5 @@
     "date": "2026-12-30T00:00:00+02:00",
     "status": "EmergencyShutdowns"
   },
-  "groupCheckedAt": "2026-12-30T10:00:36.001Z",
-  "previousSchedule": {
-    "source": "yasno",
-    "schedule": {
-      "group": "13.1",
-      "lastUpdate": "2026-12-30T05:54:30.736Z",
-      "days": [
-        {
-          "date": "2026-12-30T00:00:00+02:00",
-          "isToday": true,
-          "outages": [
-            {
-              "start": 720,
-              "end": 960
-            }
-          ]
-        }
-      ]
-    }
-  }
+  "groupCheckedAt": "2026-12-30T18:49:22.744Z"
 }
