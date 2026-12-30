@@ -1,12 +1,12 @@
 {
-  "checkedAt": "2026-12-30T10:54:34.298Z",
+  "checkedAt": "2026-12-30T11:00:35.993Z",
   "updated": [
     "yasno",
     "yasnoGroup"
   ],
   "errors": {
-    "schedule": "browser: DTEK: protection page (initial HTTP 403, 919 bytes)",
-    "address": "browser: DTEK: protection page (initial HTTP 403, 919 bytes)"
+    "schedule": "browser: DTEK: protection page (initial HTTP 403, 915 bytes)",
+    "address": "browser: DTEK: protection page (initial HTTP 403, 915 bytes)"
   },
   "httpErrors": {},
   "recovered": [],
