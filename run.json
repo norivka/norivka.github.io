@@ -1,13 +1,13 @@
 {
-  "checkedAt": "2026-12-30T11:42:37.185Z",
+  "checkedAt": "2026-12-30T11:44:26.974Z",
   "target": {
-    "street": "вул. Калинівка",
-    "house": "4"
+    "street": "вул. Набережна",
+    "house": "11"
   },
   "attempts": [
     {
-      "street": "вул. Калинівка",
-      "house": "4"
+      "street": "вул. Набережна",
+      "house": "11"
     }
   ],
   "updated": [
