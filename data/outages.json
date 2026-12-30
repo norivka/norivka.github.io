@@ -1,5 +1,5 @@
 {
-  "lastUpdate": "2026-12-30T15:00:41.950Z",
+  "lastUpdate": "2026-12-30T15:06:33.898Z",
   "schedules": {
     "1.1": {
       "today": {
@@ -242,7 +242,7 @@
     "date": "2026-12-30T00:00:00+02:00",
     "status": "EmergencyShutdowns"
   },
-  "groupCheckedAt": "2026-12-30T15:00:44.050Z",
+  "groupCheckedAt": "2026-12-30T15:06:36.213Z",
   "previousSchedule": {
     "source": "dtek",
     "schedule": {
