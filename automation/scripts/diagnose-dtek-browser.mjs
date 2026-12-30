@@ -2,6 +2,7 @@ import { chromium } from 'playwright';
 import dtek from '../lib/process-dtek-data.js';
 import address from '../lib/process-dtek-address.js';
 import { randomAddresses } from '../lib/outage-address.js';
+import { openDtekPage } from '../lib/dtek-browser-page.js';
 
 // Read-only probe: no storage, publication, notifications or session export.
 const [street, house] = process.argv.slice(2).filter(arg => arg !== '--machine');
@@ -15,16 +16,7 @@ try {
     });
     const page = await context.newPage();
     page.setDefaultTimeout(45000);
-    const response = await page.goto('https://www.dtek-dnem.com.ua/ua/shutdowns/', {
-        referer: 'https://www.dtek-dnem.com.ua/ua',
-        waitUntil: 'domcontentloaded', timeout: 45000,
-    });
-    report.httpStatus = response?.status();
-    try {
-        await page.waitForFunction(() => [...document.scripts].some(script =>
-            /DisconSchedule\.fact\s*=/.test(script.textContent)) &&
-            Boolean(document.querySelector('meta[name="csrf-token"]')), null, { timeout: 45000 });
-    } catch { /* Record the resulting page even if the challenge never clears. */ }
+    await openDtekPage(page, report);
     const html = await page.content();
     report.page = {
         title: await page.title(), bytes: Buffer.byteLength(html),
@@ -33,9 +25,8 @@ try {
         hasCsrf: await page.locator('meta[name="csrf-token"]').count() > 0,
         requestUnsuccessful: /Request unsuccessful/i.test(html),
     };
-    if (!report.page.hasSchedule && !report.page.hasCsrf && (report.httpStatus === 403 || report.page.hasProtectionScript)) {
-        const reason = report.page.hasProtectionScript ? 'protection page' : 'access denied';
-        throw new Error(`DTEK: ${reason} (initial HTTP ${report.httpStatus}, ${report.page.bytes} bytes)`);
+    if (!report.page.hasSchedule && !report.page.hasCsrf && report.page.hasProtectionScript) {
+        throw new Error(`DTEK: protection page (initial HTTP ${report.httpStatus}, ${report.page.bytes} bytes)`);
     }
     try {
         const data = dtek.processData(html);
