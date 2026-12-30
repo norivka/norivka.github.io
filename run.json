@@ -1,17 +1,13 @@
 {
-  "checkedAt": "2026-12-30T18:36:34.110Z",
+  "checkedAt": "2026-12-30T18:42:35.563Z",
   "target": {
-    "street": "вул. Калинівка",
-    "house": "8"
+    "street": "вул. Передова",
+    "house": "9"
   },
   "attempts": [
     {
-      "street": "вул. Набережна",
-      "house": "5"
-    },
-    {
-      "street": "вул. Калинівка",
-      "house": "8"
+      "street": "вул. Передова",
+      "house": "9"
     }
   ],
   "updated": [
@@ -19,8 +15,8 @@
     "yasnoGroup"
   ],
   "errors": {
-    "schedule": "browser: DTEK: protection page (initial HTTP 403, 921 bytes)",
-    "address": "browser: DTEK: protection page (initial HTTP 403, 921 bytes)"
+    "schedule": "browser: DTEK: protection page (initial HTTP 403, 916 bytes)",
+    "address": "browser: DTEK: protection page (initial HTTP 403, 916 bytes)"
   },
   "httpErrors": {},
   "recovered": [],
