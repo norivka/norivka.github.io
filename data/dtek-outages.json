@@ -473,7 +473,18 @@
       }
     }
   },
-  "group": null,
-  "days": [],
-  "groupCheckedAt": null
+  "group": "GPV13.1",
+  "days": [
+    {
+      "date": "2026-12-29T22:00:00.000Z",
+      "isToday": true,
+      "outages": [
+        {
+          "start": 720,
+          "end": 1170
+        }
+      ]
+    }
+  ],
+  "groupCheckedAt": "2026-12-30T12:00:42.545Z"
 }
