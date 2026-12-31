@@ -1,13 +1,13 @@
 {
-  "checkedAt": "2026-12-31T08:24:39.153Z",
+  "checkedAt": "2026-12-31T08:30:31.159Z",
   "target": {
     "street": "вул. Центральна",
-    "house": "4"
+    "house": "12"
   },
   "attempts": [
     {
       "street": "вул. Центральна",
-      "house": "4"
+      "house": "12"
     }
   ],
   "updated": [
