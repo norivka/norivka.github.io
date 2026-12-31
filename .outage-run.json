@@ -1,22 +1,23 @@
 {
-  "checkedAt": "2026-12-31T17:00:32.665Z",
+  "checkedAt": "2026-12-31T17:06:42.266Z",
   "target": {
     "street": "вул. Набережна",
-    "house": "11"
+    "house": "18"
   },
   "attempts": [
     {
       "street": "вул. Набережна",
-      "house": "11"
+      "house": "18"
     }
   ],
   "updated": [
     "yasno",
-    "schedule",
-    "yasnoGroup",
-    "address"
+    "yasnoGroup"
   ],
-  "errors": {},
+  "errors": {
+    "schedule": "browser: DTEK: access denied (initial HTTP 403)",
+    "address": "browser: DTEK: access denied (initial HTTP 403)"
+  },
   "httpErrors": {},
   "recovered": [],
   "notify": true
