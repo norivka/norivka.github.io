@@ -1,13 +1,13 @@
 {
-  "checkedAt": "2026-12-31T17:12:39.422Z",
+  "checkedAt": "2026-12-31T17:14:06.195Z",
   "target": {
-    "street": "вул. Калинівка",
-    "house": "21"
+    "street": "вул. Центральна",
+    "house": "8"
   },
   "attempts": [
     {
-      "street": "вул. Калинівка",
-      "house": "21"
+      "street": "вул. Центральна",
+      "house": "8"
     }
   ],
   "updated": [
@@ -20,5 +20,5 @@
   },
   "httpErrors": {},
   "recovered": [],
-  "notify": true
+  "notify": false
 }
