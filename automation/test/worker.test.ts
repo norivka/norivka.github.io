@@ -4,7 +4,7 @@ import worker, { dispatchUpdate } from '../src/index';
 const request = (path: string, init?: RequestInit) => worker.fetch(new Request(`https://worker.test${path}`, init), env, {} as ExecutionContext);
 afterEach(() => vi.restoreAllMocks());
 
-it.each(['*/6 * * * *', '*/10 * * * *', '0 * * * *'])('cron %s dispatches only the configured workflow with push enabled', async (cron) => {
+it.each(['*/15 * * * *', '*/10 * * * *', '0 * * * *'])('cron %s dispatches only the configured workflow with push enabled', async (cron) => {
     const mock = vi.spyOn(globalThis, 'fetch')
         .mockResolvedValueOnce(Response.json({ workflow_runs: [{ status: 'completed' }] }))
         .mockResolvedValueOnce(new Response(null, { status: 204 }));
@@ -16,7 +16,7 @@ it.each(['*/6 * * * *', '*/10 * * * *', '0 * * * *'])('cron %s dispatches only t
     expect(new Headers(init?.headers).get('Authorization')).toBe('Bearer test-github');
 });
 it.each([
-    ['queued', 6],
+    ['queued', 15],
     ['in_progress', 90],
 ])('skips a %s run last updated %i minutes ago', async (status, minutes) => {
     const updated_at = new Date(Date.now() - Number(minutes) * 60000).toISOString();
