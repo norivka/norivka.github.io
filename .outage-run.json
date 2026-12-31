@@ -1,23 +1,22 @@
 {
-  "checkedAt": "2026-12-31T17:18:35.925Z",
+  "checkedAt": "2026-12-31T17:22:27.350Z",
   "target": {
-    "street": "вул. Передова",
-    "house": "10"
+    "street": "вул. Центральна",
+    "house": "6"
   },
   "attempts": [
     {
-      "street": "вул. Передова",
-      "house": "10"
+      "street": "вул. Центральна",
+      "house": "6"
     }
   ],
   "updated": [
     "yasno",
-    "yasnoGroup"
+    "schedule",
+    "yasnoGroup",
+    "address"
   ],
-  "errors": {
-    "schedule": "browser: DTEK: access denied (initial HTTP 403)",
-    "address": "browser: DTEK: access denied (initial HTTP 403)"
-  },
+  "errors": {},
   "httpErrors": {},
   "recovered": [],
   "notify": true
