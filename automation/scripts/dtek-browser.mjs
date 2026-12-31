@@ -23,5 +23,11 @@ export async function fetchDtekBrowser(target = randomAddresses(1)[0]) {
     });
     const line = stdout.split('\n').find(line => line.startsWith('DTEK_BROWSER_RESULT='));
     if (!line) throw new Error('DTEK browser produced no report');
-    return JSON.parse(line.slice('DTEK_BROWSER_RESULT='.length));
+    const report = JSON.parse(line.slice('DTEK_BROWSER_RESULT='.length));
+    if (report.listError) console.warn('DTEK proxy list unavailable, using direct connection:', report.listError);
+    for (const attempt of report.attempts) {
+        const feeds = attempt.steps.filter(step => step.ok).map(step => step.name);
+        console.log(`DTEK via ${attempt.proxy ?? 'direct'}: ${feeds.join(', ') || 'no data'}`);
+    }
+    return report;
 }

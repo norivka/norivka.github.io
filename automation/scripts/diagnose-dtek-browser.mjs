@@ -3,19 +3,15 @@ import dtek from '../lib/process-dtek-data.js';
 import address from '../lib/process-dtek-address.js';
 import { randomAddresses } from '../lib/outage-address.js';
 import { openDtekPage } from '../lib/dtek-browser-page.js';
+import { tryDtekProxies } from '../lib/dtek-proxies.mjs';
 
 // Read-only probe: no storage, publication, notifications or session export.
 const [street, house] = process.argv.slice(2).filter(arg => arg !== '--machine');
 const target = street && house ? { street, house } : randomAddresses(1)[0];
-const browser = await chromium.launch({ headless: false });
-const report = { checkedAt: new Date().toISOString(), target, steps: [] };
-try {
-    const context = await browser.newContext({
-        locale: 'uk-UA',
-        timezoneId: 'Europe/Kyiv',
-    });
+
+async function visit(context, report, needAddress) {
     const page = await context.newPage();
-    page.setDefaultTimeout(45000);
+    page.setDefaultTimeout(report.proxy ? 15000 : 45000);
     await openDtekPage(page, report);
     const html = await page.content();
     report.page = {
@@ -32,6 +28,7 @@ try {
         const data = dtek.processData(html);
         report.steps.push({ name: 'schedule', ok: true, data });
     } catch (error) { report.steps.push({ name: 'schedule', ok: false, error: error.message }); }
+    if (!needAddress) return;
     try {
         const result = await page.evaluate(async ({ form, accept }) => {
             const csrf = document.querySelector('meta[name="csrf-token"]')?.content;
@@ -47,8 +44,12 @@ try {
         }, { form: address.streetForm(target.street), accept: address.AJAX_ACCEPT });
         report.steps.push({ name: 'address', ok: true, data: address.processAddressData(result, target.house) });
     } catch (error) { report.steps.push({ name: 'address', ok: false, error: error.message }); }
-} catch (error) {
-    report.steps.push({ name: 'browser', ok: false, error: error.message });
+}
+
+const browser = await chromium.launch({ headless: false });
+const report = { checkedAt: new Date().toISOString(), target };
+try {
+    Object.assign(report, await tryDtekProxies(browser, visit));
 } finally {
     await browser.close();
 }
