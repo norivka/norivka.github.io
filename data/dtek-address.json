@@ -6,5 +6,6 @@
   "secondGroup": null,
   "sub_type": "Аварійні ремонтні роботи",
   "start_date": "16:55 31.12.2026",
-  "end_date": "20:55 31.12.2026"
+  "end_date": "20:55 31.12.2026",
+  "previousAddress": true
 }
