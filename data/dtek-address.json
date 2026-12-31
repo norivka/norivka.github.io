@@ -1,11 +1,10 @@
 {
   "source": "DTEK",
-  "lastUpdate": "2026-12-31T17:31:04.131Z",
-  "sourceUpdate": "19:19 31.12.2026",
+  "lastUpdate": "2026-12-31T18:15:49.147Z",
+  "sourceUpdate": "20:07 31.12.2026",
   "group": "GPV13.1",
   "secondGroup": null,
   "sub_type": "Аварійні ремонтні роботи",
   "start_date": "16:55 31.12.2026",
-  "end_date": "20:55 31.12.2026",
-  "previousAddress": true
+  "end_date": "20:55 31.12.2026"
 }
