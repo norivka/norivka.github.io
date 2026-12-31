@@ -1,23 +1,6 @@
 {
   "days": [
     {
-      "date": "2026-12-31",
-      "outages": [
-        {
-          "start": 0,
-          "end": 360
-        },
-        {
-          "start": 930,
-          "end": 990
-        },
-        {
-          "start": 1170,
-          "end": 1410
-        }
-      ]
-    },
-    {
       "date": "2027-01-01",
       "outages": [
         {
@@ -32,11 +15,10 @@
     }
   ],
   "address": {
-    "sub_type": "Аварійні ремонтні роботи",
-    "start_date": "16:55 31.12.2026",
-    "end_date": "20:55 31.12.2026"
+    "sub_type": "",
+    "start_date": "",
+    "end_date": ""
   },
-  "addressPushSkipped": true,
   "addressNotificationVersion": 1,
-  "revision": "ce30e3f0-76d8-4232-b0e7-1c1326b576eb"
+  "revision": "65e28e81-7c53-4bf1-8b05-b1e32503397f"
 }
