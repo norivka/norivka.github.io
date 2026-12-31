@@ -18,7 +18,10 @@ test('DTEK HTTP 200 still waits for the document and schedule', async () => {
     const report = {};
     const waits = [];
     await openDtekPage({
-        goto: async () => ({ status: () => 200 }),
+        async goto(url) {
+            assert.equal(url, 'https://www.dtek-dnem.com.ua/ua/shutdowns');
+            return { status: () => 200 };
+        },
         waitForLoadState: async state => waits.push(state),
         waitForFunction: async () => waits.push('schedule'),
     }, report);

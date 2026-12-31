@@ -28,7 +28,7 @@ test('direct DTEK requests send the shutdowns referer and use the AJAX Accept he
             'data[1][name]': 'street', 'data[1][value]': 'вул. Захисників України',
             'data[2][name]': 'updateFact', 'data[2][value]': '05.11.2026 00:00',
         });
-        calls.push([init.method || 'GET', headers.get('referer'), headers.get('accept')]);
+        calls.push([init.method || 'GET', url, headers.get('referer'), headers.get('accept')]);
         return new Response(init.method === 'POST' ? validResponse
             : sessionPage + '<script>DisconSchedule.fact = {"data":[],"today":1793224800};</script>');
     });
@@ -36,8 +36,8 @@ test('direct DTEK requests send the shutdowns referer and use the AJAX Accept he
     const data = await fetchAddress({ street: 'вул. Захисників України', house: '30' }, new Date('2026-11-05T09:00:00Z'));
     assert.equal(data.group, 'GPV30');
     assert.deepEqual(calls, [
-        ['GET', shutdowns, null], ['GET', shutdowns, null],
-        ['POST', shutdowns, 'application/json, text/javascript, */*; q=0.01'],
+        ['GET', shutdowns, shutdowns, null], ['GET', shutdowns, shutdowns, null],
+        ['POST', 'https://www.dtek-dnem.com.ua/ua/ajax', shutdowns, 'application/json, text/javascript, */*; q=0.01'],
     ]);
 });
 
@@ -155,7 +155,8 @@ test('address fetch creates its own session and sends CSRF, cookies, AJAX header
     assert.equal(result.status, 0, result.stderr);
     assert.equal(result.calls.length, 2);
     for (const { args } of result.calls) assert.equal(args[args.indexOf('--referer') + 1], shutdowns);
-    assert.ok(result.calls[0].args.includes('https://www.dtek-dnem.com.ua/ua/shutdowns/'));
+    const sessionArgs = result.calls[0].args;
+    assert.equal(sessionArgs[sessionArgs.indexOf('--url') + 1], shutdowns);
     const { args, headers } = result.calls[1];
     for (const expected of [
         'https://www.dtek-dnem.com.ua/ua/ajax', '--cookie',
@@ -181,7 +182,7 @@ test('retries both protected session pages and protected AJAX responses', () => 
     ]);
     assert.equal(result.status, 0, result.stderr);
     assert.equal(result.calls.length, 5);
-    assert.ok(result.calls[1].args.some(arg => arg.includes('/ua/shutdowns/?t=')));
+    assert.ok(result.calls[1].args.some(arg => arg.startsWith(`${shutdowns}?t=`)));
     assert.equal(JSON.parse(result.output).sub_type, address.sub_type);
 });
 

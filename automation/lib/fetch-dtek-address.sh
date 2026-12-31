@@ -9,8 +9,7 @@ mapfile -t targets < <(node "${script_dir}/outage-address.js")
 
 fetch_address() {
   # Establish our own session; this never depends on a valid parsed schedule.
-  # The trailing slash avoids the protection response seen on /ua/shutdowns.
-  local session_url='https://www.dtek-dnem.com.ua/ua/shutdowns/'
+  local session_url='https://www.dtek-dnem.com.ua/ua/shutdowns'
   if [ "$attempt" -gt 1 ]; then
     session_url="${session_url}?t=$(date +%s)-${attempt}"
   fi
@@ -18,7 +17,7 @@ fetch_address() {
     --connect-timeout 15 --max-time 30 \
     --referer 'https://www.dtek-dnem.com.ua/ua/shutdowns' \
     --cookie-jar "${session_dir}/cookies" \
-    "$session_url" --output raw-dtek-address-session.html || return 1
+    --url "$session_url" --output raw-dtek-address-session.html || return 1
   node "${script_dir}/process-dtek-address.js" --csrf-header raw-dtek-address-session.html \
     > "${session_dir}/headers" || return 1
 

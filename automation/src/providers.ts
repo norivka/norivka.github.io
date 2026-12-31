@@ -5,9 +5,8 @@ import address from '../lib/process-dtek-address.js';
 // Keep the same browser identity for the session page and its AJAX request.
 const DTEK_USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36';
 
-const DTEK_REFERER = 'https://www.dtek-dnem.com.ua/ua/shutdowns';
-const DTEK_PAGE = DTEK_REFERER + '/';
-const DTEK_HEADERS = { 'User-Agent': DTEK_USER_AGENT, Referer: DTEK_REFERER };
+const DTEK_PAGE = 'https://www.dtek-dnem.com.ua/ua/shutdowns';
+const DTEK_HEADERS = { 'User-Agent': DTEK_USER_AGENT, Referer: DTEK_PAGE };
 const YASNO = 'https://app.yasno.ua/api/blackout-service/public/shutdowns/regions/3/dsos/301/planned-outages';
 const YASNO_ADDRESS = 'https://app.yasno.ua/api/blackout-service/public/shutdowns/addresses/v2/';
 

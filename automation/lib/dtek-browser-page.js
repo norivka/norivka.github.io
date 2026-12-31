@@ -1,5 +1,5 @@
 async function openDtekPage(page, report) {
-    const response = await page.goto('https://www.dtek-dnem.com.ua/ua/shutdowns/', {
+    const response = await page.goto('https://www.dtek-dnem.com.ua/ua/shutdowns', {
         referer: 'https://www.dtek-dnem.com.ua/ua',
         waitUntil: 'commit',
     });
