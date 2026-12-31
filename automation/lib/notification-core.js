@@ -9,6 +9,35 @@ const SOURCES = {
 const PUSH_SEGMENTS = ['Total Subscriptions'];
 const EMERGENCY_NOTICE = /аварійн|екстрен/iu;
 const ADDRESS_MAX_AGE_MS = 30 * 60 * 1000;
+const NOTICE_START_WINDOW_MS = 15 * 60 * 1000;
+const kyivClock = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Europe/Kyiv', year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23'
+});
+
+function kyivWallTime(timestamp) {
+    const parts = Object.fromEntries(kyivClock.formatToParts(timestamp).map(({ type, value }) => [type, value]));
+    return Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute, parts.second);
+}
+
+function addressStartTime(value) {
+    // DTEK may put the date before or after the Kyiv clock time.
+    const timeFirst = value.replace(/^(\d{1,2}\.\d{1,2}\.\d{4})[ T](.+)$/, '$2 $1');
+    const match = /^(\d{1,2}):(\d{2})(?::(\d{2}))? (\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(timeFirst);
+    if (!match) return null;
+    const [hour, minute, second, day, month, year] = match.slice(1).map(part => Number(part ?? 0));
+    const wall = Date.UTC(year, month - 1, day, hour, minute, second);
+    if (!Number.isFinite(wall) || hour > 23 || minute > 59 || second > 59 ||
+        month < 1 || month > 12 || new Date(wall).getUTCDate() !== day) return null;
+
+    // Try both offsets around a clock change. Prefer the earlier occurrence of a repeated hour.
+    const dayMs = 24 * 60 * 60 * 1000;
+    for (const sample of [wall - dayMs, wall + dayMs]) {
+        const instant = wall - (kyivWallTime(sample) - sample);
+        if (kyivWallTime(instant) === wall) return instant;
+    }
+    return null;
+}
 
 function formatAddressTime(value, timeOnly = false) {
     // DTEK already supplies Kyiv wall time; do not reinterpret it as a UTC date.
@@ -81,16 +110,28 @@ function composeNotification(previousState, config, addressData, nextState, sche
     const emergencyRemoved = EMERGENCY_NOTICE.test(beforeNotice.sub_type) && !isNotifiableAddressNotice(reportedNotice);
     const emergency = emergencyRemoved || EMERGENCY_NOTICE.test(reportedNotice.sub_type);
     const fetchedAt = Date.parse(addressData?.lastUpdate);
-    const expiresAt = fetchedAt + ADDRESS_MAX_AGE_MS;
-    const deferAddress = emergency && !(fetchedAt <= now && now <= expiresAt);
+    const fetchDeadline = fetchedAt + ADDRESS_MAX_AGE_MS;
+    const deferAddress = emergency && !(fetchedAt <= now && now <= fetchDeadline);
     const nextNotice = deferAddress ? beforeNotice : reportedNotice;
+    const startedAt = addressStartTime(nextNotice.start_date);
+    const startDeadline = startedAt === null ? Infinity : startedAt + NOTICE_START_WINDOW_MS;
+    const expiresAt = Math.min(startDeadline, emergency ? fetchDeadline : Infinity);
     const isRepair = /^аварійні ремонтні роботи$/iu.test(nextNotice.sub_type);
     // Older states silently acknowledged non-emergency notices. Deliver a current
     // notice once under the expanded policy, keeping failed sends pending.
     const pendingNotice = !deferAddress && previousState.addressNotificationVersion !== 1 &&
         isNotifiableAddressNotice(nextNotice) && !isRepair && !isStabilizationNotice(nextNotice);
-    const noticeKind = !deferAddress && emergencyRemoved ? 'removed' :
-        pendingNotice ? 'appeared' : addressChangeKind(beforeNotice, nextNotice);
+    // Record late notices silently, without cancelling an alert subscribers never received.
+    const late = now > startDeadline;
+    let noticeKind = null;
+    if (!deferAddress && !late) {
+        if (emergencyRemoved) noticeKind = previousState.addressPushSkipped ? null : 'removed';
+        else noticeKind = pendingNotice ? 'appeared' : addressChangeKind(beforeNotice, nextNotice);
+    }
+    const sameEmergency = beforeNotice.start_date === nextNotice.start_date &&
+        EMERGENCY_NOTICE.test(beforeNotice.sub_type) && !previousState.addressPushSkipped;
+    const skipped = deferAddress ? previousState.addressPushSkipped :
+        late && EMERGENCY_NOTICE.test(nextNotice.sub_type) && !sameEmergency;
     if (!scheduleChanged && JSON.stringify(beforeNotice) === JSON.stringify(nextNotice) && !pendingNotice) return null;
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(config.appId)) {
         throw new Error('Invalid OneSignal App ID');
@@ -126,8 +167,9 @@ function composeNotification(previousState, config, addressData, nextState, sche
     if (url.protocol !== 'https:') throw new Error('Notification URL must use HTTPS');
     return {
         state: { ...nextState, address: nextNotice,
+            ...(skipped ? { addressPushSkipped: true } : {}),
             addressNotificationVersion: deferAddress ? previousState.addressNotificationVersion : 1, revision: id },
-        ...(noticeKind && emergency ? { expiresAt } : {}),
+        ...(noticeKind && Number.isFinite(expiresAt) ? { expiresAt } : {}),
         // Acknowledge every change so reappearance can trigger a new notification.
         payload: !changes.length && !noticeKind ? null : {
             app_id: config.appId,

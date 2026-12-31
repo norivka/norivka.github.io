@@ -308,6 +308,32 @@ test('publication verification rejects old fetch timestamps and retries until al
     assert.equal(time, 10);
 });
 
+test('publication delay can expire an address notice without losing the Yasno schedule push', async t => {
+    const lastUpdate = '2026-12-31T15:10:00Z';
+    t.mock.timers.enable({ apis: ['Date'], now: Date.parse(lastUpdate) });
+    const states = { dtek: initial };
+    const data = {
+        'dtek-address.json': { ...address, sub_type: 'Аварійні ремонтні роботи',
+            start_date: '16:55 31.12.2026', end_date: '20:55 31.12.2026', lastUpdate },
+        'outages.json': { group: '13.1', lastUpdate,
+            days: [{ date: '2027-01-01', outages: [{ start: 0, end: 60 }] }] },
+    };
+    const sent = [];
+    const options = { data, states, config, updated: ['address', 'yasno'], apiKey: 'test',
+        wait: async () => t.mock.timers.tick(1),
+        send: async (payload, key, { expiresAt }) => {
+            sent.push([payload.headings.uk, payload.contents.uk, payload.ttl, expiresAt]);
+            return { delivered: true };
+        },
+        acknowledge: async (key, state) => { states[key] = state; } };
+    assert.deepEqual(await notifySources(options), {});
+    assert.deepEqual(sent, [['ЯСНО', 'нові графіки відключень', 3600, undefined]]);
+    assert.equal(states.dtek.address.start_date, '16:55 31.12.2026');
+    data['dtek-address.json'].lastUpdate = new Date().toISOString();
+    assert.deepEqual(await notifySources(options), {});
+    assert.equal(sent.length, 1);
+});
+
 test('emergency address changes require a fresh address fetch even when a newer schedule is published', async t => {
     const threshold = 30 * 60 * 1000;
     const lastUpdate = address.lastUpdate;

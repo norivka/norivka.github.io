@@ -5,7 +5,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { buildNotification: buildAtTime, sendNotification, notifyScheduleChanges } = require('./notify-schedule-changes');
 
-const now = new Date('2026-11-01T12:00:00Z');
+const now = new Date('2026-10-31T22:01:00Z'); // 00:01 on November 1 in Kyiv
 const clearAddress = { sub_type: '', start_date: '', end_date: '' };
 const buildNotification = (source, state, data, config, address = clearAddress) =>
     buildAtTime(source, state, data, config, { lastUpdate: now.toISOString(), ...address }, now);
@@ -13,21 +13,99 @@ const buildNotification = (source, state, data, config, address = clearAddress) 
 const config = { appId: 'e90f40ee-b1b8-4d93-93a4-a7eab7e46681', siteUrl: 'https://norivka.github.io/' };
 const empty = { days: [], groups: {}, revision: 'initial' };
 const schedule = {
-    lastUpdate: '2026-11-01T10:00:00Z',
+    lastUpdate: '2026-10-31T22:00:00Z',
     days: [{ date: '2026-11-02T00:00:00+02:00', isToday: false, outages: [{ start: 60, end: 120 }] }]
 };
-const repair = { sub_type: 'Аварійні ремонтні роботи', start_date: '23:16 31.10.2026', end_date: '10:50 01.11.2026' };
+const repair = { sub_type: 'Аварійні ремонтні роботи', start_date: '23:56 31.10.2026', end_date: '10:50 01.11.2026' };
 
 test('address data is usable at exactly 30 minutes and requires a valid fetch timestamp', () => {
     const data = { days: [] };
-    const atLimit = { ...repair, lastUpdate: '2026-11-01T11:30:00Z' };
+    const atLimit = { ...repair, lastUpdate: '2026-10-31T21:31:00Z' };
     const introduced = buildAtTime('dtek', empty, data, config, atLimit, now);
     assert.ok(introduced.payload);
     assert.ok(buildAtTime('dtek', introduced.state, data, config, { ...clearAddress, lastUpdate: atLimit.lastUpdate }, now).payload);
-    for (const lastUpdate of [undefined, 'invalid', '2026-11-01T11:29:59.999Z']) {
+    for (const lastUpdate of [undefined, 'invalid', '2026-10-31T21:30:59.999Z']) {
         assert.equal(buildAtTime('dtek', empty, data, config, { ...repair, lastUpdate }, now), null);
         assert.equal(buildAtTime('dtek', introduced.state, data, config, { ...clearAddress, lastUpdate }, now), null);
     }
+});
+
+test('address pushes expire strictly after 15 minutes from the Kyiv start even with a fresh fetch', () => {
+    const limit = new Date('2026-12-31T15:10:00Z');
+    for (const sub_type of ['Аварійні ремонтні роботи', 'Екстрені відключення', 'Планові ремонтні роботи',
+        'Стабілізаційне відключення', 'Інше повідомлення', '']) {
+        const notice = { sub_type, start_date: '16:55 31.12.2026', end_date: '20:55 31.12.2026',
+            lastUpdate: limit.toISOString() };
+        const build = (time, state = empty, data = notice) => buildAtTime('dtek', state, { days: [] }, config, data, time);
+        const atLimit = build(limit);
+        assert.ok(atLimit.payload);
+        assert.equal(atLimit.expiresAt, limit.getTime());
+        const later = new Date(limit.getTime() + 1);
+        const late = build(later);
+        assert.equal(late.payload, null);
+        assert.equal(late.state.address.start_date, notice.start_date);
+        assert.equal(build(later, late.state), null);
+        const changed = build(later, atLimit.state, { ...notice, end_date: '22:00 31.12.2026' });
+        assert.equal(changed.payload, null);
+        assert.equal(changed.state.address.end_date, '22:00 31.12.2026');
+    }
+});
+
+test('Kyiv start window handles both date formats, seconds, midnight and clock changes', () => {
+    for (const [start_date, deadline] of [
+        ['23:55 31.12.2026', '2026-12-31T22:10:00Z'],
+        ['1.7.2026 9:30:05', '2026-07-01T06:45:05Z'],
+        ['09:30:05 01.07.2026', '2026-07-01T06:45:05Z'],
+        ['01.07.2026T09:30', '2026-07-01T06:45:00Z'],
+        ['02:55 29.03.2026', '2026-03-29T01:10:00Z'],
+        ['03:55 25.10.2026', '2026-10-25T01:10:00Z'],
+    ]) {
+        const address = { ...repair, start_date, lastUpdate: deadline };
+        const at = new Date(deadline);
+        const fresh = buildAtTime('dtek', empty, { days: [] }, config, address, at);
+        assert.ok(fresh.payload, start_date);
+        assert.equal(fresh.expiresAt, at.getTime(), start_date);
+        assert.equal(buildAtTime('dtek', empty, { days: [] }, config, address,
+            new Date(at.getTime() + 1)).payload, null, start_date);
+    }
+});
+
+test('missing or invalid starts keep the existing freshness check and future notices remain eligible', () => {
+    for (const start_date of ['', 'Невідомо', '09:00 31.02.2026', '25:15 31.10.2026', '09:00 01.11.2026']) {
+        const notice = buildNotification('dtek', empty, { days: [] }, config, { ...repair, start_date });
+        assert.ok(notice.payload);
+        assert.equal(notice.expiresAt, now.getTime() + 30 * 60 * 1000);
+    }
+});
+
+test('late notices do not generate orphan cancellations, but an announced incident can still be cancelled', () => {
+    const late = { ...repair, start_date: '23:00 31.10.2026' };
+    const skipped = buildNotification('dtek', empty, { days: [] }, config, late);
+    const clear = buildNotification('dtek', skipped.state, { days: [] }, config);
+    assert.equal(clear.payload, null);
+    const sent = buildNotification('dtek', clear.state, { days: [] }, config, repair);
+    const later = new Date(now.getTime() + 20 * 60 * 1000);
+    const edit = buildAtTime('dtek', sent.state, { days: [] }, config, {
+        ...repair, lastUpdate: later.toISOString(), end_date: '11:00 01.11.2026'
+    }, later);
+    assert.equal(edit.payload, null);
+    const removed = buildAtTime('dtek', edit.state, { days: [] }, config, {
+        ...clearAddress, lastUpdate: later.toISOString()
+    }, later);
+    assert.equal(removed.payload.contents.uk, 'скасовано аварійні відключення');
+});
+
+test('OneSignal retries stop when the start window ends before the next attempt', async () => {
+    const notification = buildNotification('dtek', empty, { days: [] }, config,
+        { ...repair, sub_type: 'Планові ремонтні роботи', start_date: '23:46 31.10.2026' });
+    let time = now.getTime();
+    let attempts = 0;
+    await assert.rejects(sendNotification(notification.payload, 'test-key', {
+        expiresAt: notification.expiresAt, clock: () => time,
+        fetchImpl: async () => { attempts++; return new Response('', { status: 503 }); },
+        sleep: async ms => { time += ms; }
+    }), /address data expired/);
+    assert.equal(attempts, 1);
 });
 
 test('OneSignal retries stop when address data expires during backoff', async () => {
@@ -81,7 +159,7 @@ test('address updates keep the source title and show the updated interval', () =
         ...repair, end_date: '09:38 02.11.2026'
     });
     assert.deepEqual(edited.payload.headings, { en: 'ДТЕК', uk: 'ДТЕК' });
-    assert.deepEqual(edited.payload.contents, { en: 'аварійні ремонтні роботи\n31.10 23:16 - 02.11 9:38', uk: 'аварійні ремонтні роботи\n31.10 23:16 - 02.11 9:38' });
+    assert.deepEqual(edited.payload.contents, { en: 'аварійні ремонтні роботи\n31.10 23:56 - 02.11 9:38', uk: 'аварійні ремонтні роботи\n31.10 23:56 - 02.11 9:38' });
     assert.notEqual(edited.payload.idempotency_key, first.payload.idempotency_key);
 });
 
@@ -123,7 +201,7 @@ test('expired schedules are recorded silently, including across Kyiv midnight', 
 test('unchanged schedules and changed metadata never send push', () => {
     const first = buildNotification('dtek', empty, schedule, config);
     assert.equal(buildNotification('dtek', first.state, {
-        ...schedule, lastUpdate: '2026-11-01T11:00:00Z',
+        ...schedule, lastUpdate: '2026-10-31T22:00:30Z',
         days: [{ ...schedule.days[0], isToday: true }]
     }, config), null);
     assert.equal(buildNotification('dtek', empty, { days: [] }, config), null);
@@ -150,14 +228,14 @@ test('retrying the missed 14:35 to 18:20 repair update uses a fresh key for the 
 test('new address repair messages and restoration edits trigger push; metadata does not', () => {
     const first = buildNotification('dtek', empty, { days: [] }, config, repair);
     assert.ok(first.payload);
-    assert.deepEqual(first.payload.contents, { en: 'аварійні ремонтні роботи\n31.10 23:16 - 01.11 10:50', uk: 'аварійні ремонтні роботи\n31.10 23:16 - 01.11 10:50' });
+    assert.deepEqual(first.payload.contents, { en: 'аварійні ремонтні роботи\n31.10 23:56 - 01.11 10:50', uk: 'аварійні ремонтні роботи\n31.10 23:56 - 01.11 10:50' });
     assert.equal(buildNotification('dtek', first.state, { days: [] }, config, {
         ...repair, sub_type: '  Аварійні\nремонтні роботи  ', lastUpdate: 'later', sourceUpdate: 'updated'
     }), null);
     const edited = buildNotification('dtek', first.state, { days: [] }, config, { ...repair, end_date: '12:00 01.11.2026' });
     assert.ok(edited.payload);
     assert.equal(edited.state.address.end_date, '12:00 01.11.2026');
-    assert.deepEqual(edited.payload.contents, { en: 'аварійні ремонтні роботи\n31.10 23:16 - 01.11 12:00', uk: 'аварійні ремонтні роботи\n31.10 23:16 - 01.11 12:00' });
+    assert.deepEqual(edited.payload.contents, { en: 'аварійні ремонтні роботи\n31.10 23:56 - 01.11 12:00', uk: 'аварійні ремонтні роботи\n31.10 23:56 - 01.11 12:00' });
     assert.notEqual(edited.payload.idempotency_key, first.payload.idempotency_key);
     const startOnly = buildNotification('dtek', first.state, { days: [] }, config, { ...repair, start_date: '11:00 01.11.2026' });
     assert.ok(startOnly.payload);
@@ -282,7 +360,7 @@ test('notice type changes trigger one push even when the times stay the same', (
 test('a notice plus schedule change produces one push', () => {
     const combined = buildNotification('dtek', empty, schedule, config, repair);
     assert.ok(combined.payload);
-    assert.deepEqual(combined.payload.contents, { en: 'аварійні ремонтні роботи\n31.10 23:16 - 01.11 10:50\nнові графіки відключень', uk: 'аварійні ремонтні роботи\n31.10 23:16 - 01.11 10:50\nнові графіки відключень' });
+    assert.deepEqual(combined.payload.contents, { en: 'аварійні ремонтні роботи\n31.10 23:56 - 01.11 10:50\nнові графіки відключень', uk: 'аварійні ремонтні роботи\n31.10 23:56 - 01.11 10:50\nнові графіки відключень' });
     assert.equal(combined.state.days.length, 1);
     assert.deepEqual(combined.state.address, repair);
 });
