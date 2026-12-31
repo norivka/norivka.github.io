@@ -6,11 +6,10 @@ const STREETS = [
     'вул. Набережна',
 ];
 
-// Sample without replacement so a retry cannot repeat an earlier pair.
+// Keep house 1 for both providers and choose a different street on each retry.
 function randomAddresses(count, random = Math.random) {
-    const pool = STREETS.flatMap(street =>
-        Array.from({ length: 30 }, (_, i) => ({ street, house: String(i + 1) })));
-    if (count > pool.length) throw new RangeError('Not enough distinct addresses');
+    const pool = STREETS.map(street => ({ street, house: '1' }));
+    if (count > pool.length) throw new RangeError('Not enough distinct streets');
     return Array.from({ length: count }, () => pool.splice(Math.floor(random() * pool.length), 1)[0]);
 }
 

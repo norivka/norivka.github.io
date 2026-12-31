@@ -9,14 +9,13 @@ const empty = { days: [], lastUpdate: '2026-11-05T00:00:00Z' };
 const address = { sub_type: '', start_date: '', end_date: '', lastUpdate: empty.lastUpdate };
 const initial = { groups: {}, days: [], address, revision: 'initial', addressNotificationVersion: 1 };
 
-test('samples all 150 street and house pairs without repeating even with the same random draw', () => {
+test('samples streets without replacement and always selects house 1', () => {
     const { randomAddresses } = require('./outage-address');
-    const targets = randomAddresses(150, () => 0);
     const streets = ['вул. Центральна', 'вул. Захисників України', 'вул. Передова', 'вул. Калинівка', 'вул. Набережна'];
-    assert.deepEqual(targets, streets.flatMap(street =>
-        Array.from({ length: 30 }, (_, index) => ({ street, house: String(index + 1) }))));
-    assert.deepEqual(randomAddresses(1, () => 0.99999), [{ street: 'вул. Набережна', house: '30' }]);
-    assert.throws(() => randomAddresses(151), RangeError);
+    const targets = randomAddresses(streets.length, () => 0);
+    assert.deepEqual(targets, streets.map(street => ({ street, house: '1' })));
+    assert.deepEqual(randomAddresses(1, () => 0.99999), [{ street: 'вул. Набережна', house: '1' }]);
+    assert.throws(() => randomAddresses(streets.length + 1), RangeError);
 });
 
 test('each retry gives DTEK and Yasno the same new address while retaining successful schedules', async () => {
@@ -43,7 +42,8 @@ test('each retry gives DTEK and Yasno the same new address while retaining succe
     });
     assert.equal(schedules, 1);
     assert.equal(dtek.length, 3);
-    assert.equal(new Set(dtek.map(target => JSON.stringify(target))).size, 3);
+    assert.equal(new Set(dtek.map(target => target.street)).size, 3);
+    assert.ok(dtek.every(target => target.house === '1'));
     assert.deepEqual(dtek, yasno);
     assert.deepEqual(result.attempts, dtek);
     assert.deepEqual(result.target, dtek[2]);
