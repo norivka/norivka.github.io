@@ -1,13 +1,13 @@
 {
-  "checkedAt": "2026-12-31T15:36:37.413Z",
+  "checkedAt": "2026-12-31T15:42:32.440Z",
   "target": {
-    "street": "вул. Калинівка",
-    "house": "2"
+    "street": "вул. Передова",
+    "house": "18"
   },
   "attempts": [
     {
-      "street": "вул. Калинівка",
-      "house": "2"
+      "street": "вул. Передова",
+      "house": "18"
     }
   ],
   "updated": [
