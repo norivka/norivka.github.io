@@ -8,10 +8,6 @@
           "end": 360
         },
         {
-          "start": 540,
-          "end": 780
-        },
-        {
           "start": 1170,
           "end": 1410
         }
@@ -24,5 +20,5 @@
     "end_date": ""
   },
   "addressNotificationVersion": 1,
-  "revision": "dca25ecf-f9be-49e2-8775-8c1c5f585966"
+  "revision": "46e55542-5681-4308-8fbb-8cec31f7f7d6"
 }
