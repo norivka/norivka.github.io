@@ -1,13 +1,13 @@
 {
-  "checkedAt": "2026-12-31T04:12:35.651Z",
+  "checkedAt": "2026-12-31T04:18:35.147Z",
   "target": {
-    "street": "вул. Набережна",
-    "house": "16"
+    "street": "вул. Передова",
+    "house": "28"
   },
   "attempts": [
     {
-      "street": "вул. Набережна",
-      "house": "16"
+      "street": "вул. Передова",
+      "house": "28"
     }
   ],
   "updated": [
