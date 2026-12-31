@@ -1,11 +1,10 @@
 {
   "source": "DTEK",
-  "lastUpdate": "2026-12-30T11:48:32.454Z",
-  "sourceUpdate": "13:37 30.12.2026",
+  "lastUpdate": "2026-12-31T17:00:50.751Z",
+  "sourceUpdate": "18:49 31.12.2026",
   "group": "GPV13.1",
   "secondGroup": null,
-  "sub_type": "Стабілізаційне відключення (Згідно графіку погодинних відключень)",
-  "start_date": "12:03 30.12.2026",
-  "end_date": "19:30 30.12.2026",
-  "previousAddress": true
+  "sub_type": "Аварійні ремонтні роботи",
+  "start_date": "16:55 31.12.2026",
+  "end_date": "20:55 31.12.2026"
 }
