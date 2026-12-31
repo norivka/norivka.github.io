@@ -12,14 +12,42 @@ for (const [address, prefix] of [
     ['203.0.113.0', 24], ['224.0.0.0', 3],
 ]) reserved.addSubnet(address, prefix);
 
+function isProxy(server) {
+    if (typeof server !== 'string') return false;
+    const match = /^http:\/\/([\d.]+):([1-9]\d{0,4})$/.exec(server);
+    return !!match && isIPv4(match[1]) && !reserved.check(match[1]) && Number(match[2]) <= 65535;
+}
+
 export function parseDtekProxies(text) {
-    const servers = new Set();
-    for (const line of text.split('\n')) {
-        const match = /^http:\/\/([\d.]+):([1-9]\d{0,4})$/.exec(line.trim());
-        if (!match || !isIPv4(match[1]) || reserved.check(match[1]) || Number(match[2]) > 65535) continue;
-        servers.add(match[0]);
+    return [...new Set(text.split('\n').map(line => line.trim()).filter(isProxy))];
+}
+
+// Only two successful parsers in the same session establish a working proxy.
+export function updateDtekProxyHistory(history, attempts = [], now = new Date()) {
+    const saved = new Map();
+    for (const entry of Array.isArray(history) ? history : []) {
+        if (!isProxy(entry?.proxy) || typeof entry.lastSuccess !== 'string' ||
+            !Number.isInteger(entry.failures) || entry.failures < 0 || entry.failures >= 3) continue;
+        const { proxy, lastSuccess, failures } = entry;
+        const age = now.getTime() - Date.parse(lastSuccess);
+        if (!Number.isFinite(age) || age < 0 || age > 24 * 60 * 60 * 1000) continue;
+        if (!saved.has(proxy) || Date.parse(lastSuccess) > Date.parse(saved.get(proxy).lastSuccess)) {
+            saved.set(proxy, { proxy, lastSuccess, failures });
+        }
     }
-    return [...servers];
+    for (const { proxy, steps } of attempts) {
+        if (!isProxy(proxy)) continue;
+        const complete = ['schedule', 'address'].every(name => steps.some(step => step.name === name && step.ok));
+        if (complete) {
+            saved.set(proxy, { proxy, lastSuccess: now.toISOString(), failures: 0 });
+        } else if (saved.has(proxy) && steps.some(step => !step.ok)) {
+            // A successful schedule-only request did not test the address.
+            const entry = saved.get(proxy);
+            entry.failures++;
+            if (entry.failures >= 3) saved.delete(proxy);
+        }
+    }
+    return [...saved.values()].sort((a, b) => Date.parse(b.lastSuccess) - Date.parse(a.lastSuccess)).slice(0, 10);
 }
 
 async function loadProxies(fetchImpl) {
@@ -34,7 +62,7 @@ async function loadProxies(fetchImpl) {
 }
 
 // Each attempt has a fresh cookie jar. Keep validated feeds across attempts for the same target.
-export async function tryDtekProxies(browser, visit, { fetchImpl = fetch, random = Math.random } = {}) {
+export async function tryDtekProxies(browser, visit, { fetchImpl = fetch, random = Math.random, preferred = [] } = {}) {
     const attempts = [];
     const steps = new Map();
     let servers = [];
@@ -42,7 +70,8 @@ export async function tryDtekProxies(browser, visit, { fetchImpl = fetch, random
     try { servers = await loadProxies(fetchImpl); }
     catch (error) { listError = error.message; }
 
-    const routes = [];
+    const routes = [...new Set(preferred.filter(isProxy))].slice(0, 2);
+    servers = servers.filter(server => !routes.includes(server));
     while (servers.length && routes.length < 3) {
         routes.push(servers.splice(Math.floor(random() * servers.length), 1)[0]);
     }

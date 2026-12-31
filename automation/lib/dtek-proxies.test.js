@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { parseDtekProxies, tryDtekProxies } = require('./dtek-proxies.mjs');
+const { parseDtekProxies, tryDtekProxies, updateDtekProxyHistory } = require('./dtek-proxies.mjs');
 
 const servers = [1, 2, 3, 4].map(n => `http://88.135.210.${n}:8080`);
 const schedule = { name: 'schedule', ok: true, data: { schedules: {} } };
@@ -46,6 +46,80 @@ test('uses a random server from the UA list and stops on complete success', asyn
     assert.deepEqual(browser.opened, [servers[3]]);
     assert.deepEqual(browser.closed, browser.opened);
     assert.deepEqual(report.steps, [schedule, address]);
+});
+
+test('a working proxy survives a JSON round trip and is tried first even when ProxyScrape is down', async () => {
+    const now = new Date('2026-12-31T16:00:00Z');
+    const first = await tryDtekProxies(fakeBrowser(), async (_, attempt) => {
+        attempt.steps.push(schedule, address);
+    }, { fetchImpl: list(servers[1]) });
+    const saved = updateDtekProxyHistory([], first.attempts, now);
+    assert.deepEqual(saved, [{ proxy: servers[1], lastSuccess: now.toISOString(), failures: 0 }]);
+    const restored = updateDtekProxyHistory(JSON.parse(JSON.stringify(saved)), [], new Date('2026-12-31T16:06:00Z'));
+    const browser = fakeBrowser();
+    await tryDtekProxies(browser, async (_, attempt) => {
+        attempt.steps.push(schedule, address);
+    }, { preferred: restored.map(entry => entry.proxy), fetchImpl: async () => { throw new Error('timeout'); } });
+    assert.deepEqual(browser.opened, [servers[1]]);
+});
+
+test('two saved proxies precede one random distinct proxy and the direct fallback', async () => {
+    const browser = fakeBrowser();
+    await tryDtekProxies(browser, async () => { throw new Error('offline'); }, {
+        preferred: ['http://127.0.0.1:80', servers[2], servers[2], servers[1], servers[0]],
+        fetchImpl: list(servers[1], servers[0], servers[3]), random: () => 0.99,
+    });
+    assert.deepEqual(browser.opened, [servers[2], servers[1], servers[3], undefined]);
+});
+
+test('one saved proxy leaves two random slots without repeating a listed proxy', async () => {
+    const browser = fakeBrowser();
+    await tryDtekProxies(browser, async () => { throw new Error('offline'); }, {
+        preferred: [servers[1]], fetchImpl: list(...servers), random: () => 0,
+    });
+    assert.deepEqual(browser.opened, [servers[1], servers[0], servers[2], undefined]);
+});
+
+test('only a full success on the same proxy counts, even when both feeds were collected', () => {
+    assert.deepEqual(updateDtekProxyHistory([], [
+        { proxy: servers[0], steps: [schedule, { name: 'address', ok: false }] },
+        { proxy: servers[1], steps: [{ name: 'schedule', ok: false }, address] },
+        { proxy: null, steps: [schedule, address] },
+    ]), []);
+});
+
+test('success resets consecutive failures, skipped routes are unchanged and three failures remove a proxy', () => {
+    const proxy = servers[0];
+    const good = { proxy, steps: [schedule, address] };
+    const failed = { proxy, steps: [{ name: 'browser', ok: false }] };
+    const partial = { proxy, steps: [schedule, { name: 'address', ok: false }] };
+    const saved = updateDtekProxyHistory([], [good, failed, partial]);
+    assert.equal(saved[0].failures, 2);
+    assert.deepEqual(updateDtekProxyHistory(saved, [{ proxy, steps: [schedule] }, { ...failed, proxy: servers[1] }]), saved);
+    assert.equal(updateDtekProxyHistory(saved, [good])[0].failures, 0);
+    assert.deepEqual(updateDtekProxyHistory(saved, [failed]), []);
+    assert.equal(saved[0].failures, 2);
+});
+
+test('history keeps the ten latest distinct successes and expires them after 24 hours', () => {
+    const now = new Date('2026-12-31T16:00:00Z');
+    const entries = Array.from({ length: 12 }, (_, i) => ({
+        proxy: `http://88.135.210.${i + 1}:8080`, lastSuccess: new Date(now - i * 1000).toISOString(), failures: 0,
+    }));
+    const history = updateDtekProxyHistory([...entries].reverse().concat(entries[0]), [], now);
+    assert.deepEqual(history, entries.slice(0, 10));
+    assert.deepEqual(updateDtekProxyHistory(history, [], new Date('2027-01-01T16:00:00Z')), [entries[0]]);
+    assert.deepEqual(updateDtekProxyHistory(history, [], new Date('2027-01-01T16:00:00.001Z')), []);
+});
+
+test('invalid stored records are discarded and only proxy metadata survives', () => {
+    const entry = { proxy: servers[0], lastSuccess: new Date().toISOString(), failures: 0 };
+    assert.deepEqual(updateDtekProxyHistory({}), []);
+    assert.deepEqual(updateDtekProxyHistory([
+        null, { ...entry, proxy: 'http://127.0.0.1:80' }, { ...entry, proxy: 'http://user:pass@1.2.3.4:80' },
+        { ...entry, proxy: servers[1], failures: -1 }, { ...entry, proxy: servers[2], lastSuccess: 'invalid' },
+        { ...entry, proxy: servers[3], failures: 3 }, { ...entry, extra: 'ignored' },
+    ]), [entry]);
 });
 
 test('tries up to three distinct proxies, closes each context and falls back directly', async () => {

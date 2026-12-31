@@ -5,7 +5,7 @@ import { randomAddresses } from '../lib/outage-address.js';
 
 const run = promisify(execFile);
 
-export async function fetchDtekBrowser(target = randomAddresses(1)[0]) {
+export async function fetchDtekBrowser(target = randomAddresses(1)[0], preferred = []) {
     const cwd = fileURLToPath(new URL('..', import.meta.url));
     console.log('Preparing Chromium for DTEK schedule and address');
     // Use the full browser so Chromium supplies its own User-Agent and client hints.
@@ -13,7 +13,7 @@ export async function fetchDtekBrowser(target = randomAddresses(1)[0]) {
         cwd, timeout: 180000, killSignal: 'SIGKILL',
     });
     const probe = fileURLToPath(new URL('./diagnose-dtek-browser.mjs', import.meta.url));
-    const command = [process.execPath, probe, '--machine', target.street, target.house];
+    const command = [process.execPath, probe, '--machine', target.street, target.house, ...preferred];
     if (process.platform === 'linux' && !process.env.DISPLAY) {
         command.unshift('xvfb-run', '-a');
     }
@@ -24,10 +24,11 @@ export async function fetchDtekBrowser(target = randomAddresses(1)[0]) {
     const line = stdout.split('\n').find(line => line.startsWith('DTEK_BROWSER_RESULT='));
     if (!line) throw new Error('DTEK browser produced no report');
     const report = JSON.parse(line.slice('DTEK_BROWSER_RESULT='.length));
-    if (report.listError) console.warn('DTEK proxy list unavailable, using direct connection:', report.listError);
+    if (report.listError) console.warn('DTEK proxy list unavailable:', report.listError);
     for (const attempt of report.attempts) {
         const feeds = attempt.steps.filter(step => step.ok).map(step => step.name);
-        console.log(`DTEK via ${attempt.proxy ?? 'direct'}: ${feeds.join(', ') || 'no data'}`);
+        const saved = preferred.includes(attempt.proxy) ? ' (saved)' : '';
+        console.log(`DTEK via ${attempt.proxy ?? 'direct'}${saved}: ${feeds.join(', ') || 'no data'}`);
     }
     return report;
 }

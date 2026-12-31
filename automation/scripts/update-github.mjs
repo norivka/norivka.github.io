@@ -4,6 +4,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import * as providers from '../src/providers.ts';
 import { fetchDtekBrowser } from './dtek-browser.mjs';
+import { updateDtekProxyHistory } from '../lib/dtek-proxies.mjs';
 const require = createRequire(import.meta.url);
 const { FILES, collectData, collectionFailed, reportSourceErrors, waitForPublication, notifySources } = require('../lib/github-pipeline.js');
 const config = require('../push-config.json');
@@ -34,13 +35,25 @@ function loadData(root = state) {
 }
 if (phase === 'fetch' || phase === 'probe') {
     const now = new Date();
+    const historyFile = join(state, 'dtek-proxies.json');
+    let history = [];
+    if (phase === 'fetch' && existsSync(historyFile)) {
+        try { history = updateDtekProxyHistory(read(historyFile)); }
+        catch { console.warn('Could not read DTEK proxy history, starting with an empty list'); }
+    }
+    async function browser(target) {
+        const preferred = history.slice(0, 2).map(entry => entry.proxy);
+        const report = await fetchDtekBrowser(target, preferred);
+        history = updateDtekProxyHistory(history, report.attempts);
+        return report;
+    }
     const result = await collectData(phase === 'probe' ? {} : loadData(), {
         // Uncomment both loaders to restore direct DTEK HTTP with Chromium as a fallback.
         // schedule: () => providers.fetchSchedule(now),
         // address: target => providers.fetchAddress(target),
         yasno: () => providers.fetchYasno(now),
         yasnoGroup: target => providers.fetchYasnoGroup(target),
-    }, { browser: fetchDtekBrowser });
+    }, { browser });
     const run = { checkedAt: now.toISOString(), target: result.target, attempts: result.attempts,
         updated: result.updated, errors: result.errors, httpErrors: result.httpErrors, recovered: result.recovered };
     if (phase === 'probe') {
@@ -52,7 +65,8 @@ if (phase === 'fetch' || phase === 'probe') {
         mkdirSync(join(state, 'data'), { recursive: true });
         for (const [file, data] of Object.entries(result.data)) write(join(state, 'data', file), data);
         write(join(state, 'run.json'), { ...run, notify: process.env.NOTIFY !== 'false' });
-        commit(state, 'outage-state', ['data', 'run.json'], 'Update collected outage data');
+        write(historyFile, history);
+        commit(state, 'outage-state', ['data', 'run.json', 'dtek-proxies.json'], 'Update collected outage data');
         console.log(JSON.stringify(run));
         reportSourceErrors(result.errors);
     }

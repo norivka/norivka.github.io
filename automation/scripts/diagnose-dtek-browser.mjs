@@ -6,7 +6,7 @@ import { openDtekPage } from '../lib/dtek-browser-page.js';
 import { tryDtekProxies } from '../lib/dtek-proxies.mjs';
 
 // Read-only probe: no storage, publication, notifications or session export.
-const [street, house] = process.argv.slice(2).filter(arg => arg !== '--machine');
+const [street, house, ...preferred] = process.argv.slice(2).filter(arg => arg !== '--machine');
 const target = street && house ? { street, house } : randomAddresses(1)[0];
 
 async function visit(context, report, needAddress) {
@@ -49,7 +49,7 @@ async function visit(context, report, needAddress) {
 const browser = await chromium.launch({ headless: false });
 const report = { checkedAt: new Date().toISOString(), target };
 try {
-    Object.assign(report, await tryDtekProxies(browser, visit));
+    Object.assign(report, await tryDtekProxies(browser, visit, { preferred }));
 } finally {
     await browser.close();
 }
