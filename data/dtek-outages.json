@@ -1,6 +1,6 @@
 {
   "source": "DTEK",
-  "lastUpdate": "2027-01-01T23:16:04.827Z",
+  "lastUpdate": "2027-01-01T23:46:00.050Z",
   "schedules": {
     "1798840800": {
       "GPV1.1": {
@@ -473,7 +473,18 @@
       }
     }
   },
-  "group": null,
-  "days": [],
-  "groupCheckedAt": null
+  "group": "GPV13.1",
+  "days": [
+    {
+      "date": "2027-01-01T22:00:00.000Z",
+      "isToday": true,
+      "outages": [
+        {
+          "start": 900,
+          "end": 1140
+        }
+      ]
+    }
+  ],
+  "groupCheckedAt": "2027-01-01T23:46:00.611Z"
 }
