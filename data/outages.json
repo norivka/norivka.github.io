@@ -1,5 +1,5 @@
 {
-  "lastUpdate": "2027-01-01T17:30:40.270Z",
+  "lastUpdate": "2027-01-01T17:45:40.177Z",
   "schedules": {
     "1.1": {
       "today": {
@@ -665,5 +665,5 @@
     "date": "2027-01-01T00:00:00+02:00",
     "status": "ScheduleApplies"
   },
-  "groupCheckedAt": "2027-01-01T17:30:40.277Z"
+  "groupCheckedAt": "2027-01-01T17:45:40.184Z"
 }
