@@ -1,5 +1,5 @@
 {
-  "checkedAt": "2027-01-01T14:00:37.395Z",
+  "checkedAt": "2027-01-01T14:15:40.079Z",
   "target": {
     "street": "вул. Калинівка",
     "house": "1"
@@ -12,11 +12,12 @@
   ],
   "updated": [
     "yasno",
-    "schedule",
-    "yasnoGroup",
-    "address"
+    "yasnoGroup"
   ],
-  "errors": {},
+  "errors": {
+    "schedule": "browser: DTEK: access denied (initial HTTP 403)",
+    "address": "browser: DTEK: access denied (initial HTTP 403)"
+  },
   "httpErrors": {},
   "recovered": [],
   "notify": true
