@@ -1,5 +1,5 @@
 {
-  "checkedAt": "2027-01-01T16:45:45.100Z",
+  "checkedAt": "2027-01-01T17:00:39.631Z",
   "target": {
     "street": "вул. Центральна",
     "house": "1"
@@ -12,12 +12,11 @@
   ],
   "updated": [
     "yasno",
-    "yasnoGroup"
+    "schedule",
+    "yasnoGroup",
+    "address"
   ],
-  "errors": {
-    "schedule": "browser: DTEK: access denied (initial HTTP 403)",
-    "address": "browser: DTEK: access denied (initial HTTP 403)"
-  },
+  "errors": {},
   "httpErrors": {},
   "recovered": [],
   "notify": true
