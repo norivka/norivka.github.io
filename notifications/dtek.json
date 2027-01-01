@@ -12,6 +12,15 @@
           "end": 1230
         }
       ]
+    },
+    {
+      "date": "2027-01-02",
+      "outages": [
+        {
+          "start": 900,
+          "end": 1140
+        }
+      ]
     }
   ],
   "address": {
@@ -20,5 +29,5 @@
     "end_date": ""
   },
   "addressNotificationVersion": 1,
-  "revision": "65e28e81-7c53-4bf1-8b05-b1e32503397f"
+  "revision": "8f96b56f-b905-49a7-800b-f6b32bdf5245"
 }
