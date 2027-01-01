@@ -1,23 +1,22 @@
 {
-  "checkedAt": "2027-01-01T06:00:37.023Z",
+  "checkedAt": "2027-01-01T06:15:40.568Z",
   "target": {
-    "street": "вул. Передова",
+    "street": "вул. Калинівка",
     "house": "1"
   },
   "attempts": [
     {
-      "street": "вул. Передова",
+      "street": "вул. Калинівка",
       "house": "1"
     }
   ],
   "updated": [
     "yasno",
-    "yasnoGroup"
+    "schedule",
+    "yasnoGroup",
+    "address"
   ],
-  "errors": {
-    "schedule": "browser: DTEK: access denied (initial HTTP 403)",
-    "address": "browser: DTEK: access denied (initial HTTP 403)"
-  },
+  "errors": {},
   "httpErrors": {},
   "recovered": [],
   "notify": true
