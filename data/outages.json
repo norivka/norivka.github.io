@@ -1,5 +1,5 @@
 {
-  "lastUpdate": "2027-01-02T12:30:35.250Z",
+  "lastUpdate": "2027-01-02T12:45:44.338Z",
   "schedules": {
     "1.1": {
       "today": {
@@ -242,12 +242,12 @@
     "date": "2027-01-02T00:00:00+02:00",
     "status": "EmergencyShutdowns"
   },
-  "groupCheckedAt": "2027-01-02T12:30:35.256Z",
+  "groupCheckedAt": "2027-01-02T12:45:44.345Z",
   "previousSchedule": {
     "source": "dtek",
     "schedule": {
       "group": "GPV13.1",
-      "lastUpdate": "2027-01-02T12:30:46.776Z",
+      "lastUpdate": "2027-01-02T12:46:06.386Z",
       "days": [
         {
           "date": "2027-01-01T22:00:00.000Z",
