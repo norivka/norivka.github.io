@@ -1,5 +1,5 @@
 {
-  "checkedAt": "2027-01-02T05:45:41.354Z",
+  "checkedAt": "2027-01-02T06:00:44.570Z",
   "target": {
     "street": "вул. Передова",
     "house": "1"
@@ -12,12 +12,11 @@
   ],
   "updated": [
     "yasno",
-    "yasnoGroup"
+    "schedule",
+    "yasnoGroup",
+    "address"
   ],
-  "errors": {
-    "schedule": "browser: DTEK: access denied (initial HTTP 403)",
-    "address": "browser: DTEK: access denied (initial HTTP 403)"
-  },
+  "errors": {},
   "httpErrors": {},
   "recovered": [],
   "notify": true
