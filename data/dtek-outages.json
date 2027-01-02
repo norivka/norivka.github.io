@@ -473,18 +473,7 @@
       }
     }
   },
-  "group": "GPV13.1",
-  "days": [
-    {
-      "date": "2027-01-01T22:00:00.000Z",
-      "isToday": true,
-      "outages": [
-        {
-          "start": 900,
-          "end": 1140
-        }
-      ]
-    }
-  ],
-  "groupCheckedAt": "2027-01-02T04:16:33.707Z"
+  "group": null,
+  "days": [],
+  "groupCheckedAt": null
 }
