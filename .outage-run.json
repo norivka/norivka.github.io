@@ -1,5 +1,5 @@
 {
-  "checkedAt": "2027-01-02T14:15:40.924Z",
+  "checkedAt": "2027-01-02T14:30:35.822Z",
   "target": {
     "street": "вул. Захисників України",
     "house": "1"
@@ -12,12 +12,11 @@
   ],
   "updated": [
     "yasno",
-    "yasnoGroup"
+    "schedule",
+    "yasnoGroup",
+    "address"
   ],
-  "errors": {
-    "schedule": "browser: DTEK: access denied (initial HTTP 403)",
-    "address": "browser: DTEK: access denied (initial HTTP 403)"
-  },
+  "errors": {},
   "httpErrors": {},
   "recovered": [],
   "notify": true
