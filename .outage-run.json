@@ -1,24 +1,34 @@
 {
-  "checkedAt": "2027-01-02T10:00:41.656Z",
+  "checkedAt": "2027-01-02T10:15:35.542Z",
   "target": {
-    "street": "вул. Центральна",
+    "street": "вул. Передова",
     "house": "1"
   },
   "attempts": [
     {
       "street": "вул. Центральна",
       "house": "1"
+    },
+    {
+      "street": "вул. Набережна",
+      "house": "1"
+    },
+    {
+      "street": "вул. Передова",
+      "house": "1"
     }
   ],
-  "updated": [
-    "yasno",
-    "yasnoGroup"
-  ],
+  "updated": [],
   "errors": {
+    "yasno": "Upstream HTTP 502",
     "schedule": "browser: DTEK: access denied (initial HTTP 403)",
+    "yasnoGroup": "The operation was aborted due to timeout",
     "address": "browser: DTEK: access denied (initial HTTP 403)"
   },
-  "httpErrors": {},
+  "httpErrors": {
+    "yasno": "Upstream HTTP 502",
+    "yasnoGroup": "The operation was aborted due to timeout"
+  },
   "recovered": [],
   "notify": true
 }
