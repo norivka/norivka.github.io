@@ -1,10 +1,14 @@
 {
-  "checkedAt": "2027-01-02T10:30:45.413Z",
+  "checkedAt": "2027-01-02T10:45:38.129Z",
   "target": {
-    "street": "вул. Калинівка",
+    "street": "вул. Передова",
     "house": "1"
   },
   "attempts": [
+    {
+      "street": "вул. Калинівка",
+      "house": "1"
+    },
     {
       "street": "вул. Захисників України",
       "house": "1"
@@ -12,22 +16,18 @@
     {
       "street": "вул. Передова",
       "house": "1"
-    },
-    {
-      "street": "вул. Калинівка",
-      "house": "1"
     }
   ],
   "updated": [
-    "yasno",
-    "schedule",
-    "address"
+    "yasno"
   ],
   "errors": {
-    "yasnoGroup": "The operation was aborted due to timeout"
+    "schedule": "browser: DTEK: access denied (initial HTTP 403)",
+    "yasnoGroup": "Upstream HTTP 502",
+    "address": "browser: DTEK: access denied (initial HTTP 403)"
   },
   "httpErrors": {
-    "yasnoGroup": "The operation was aborted due to timeout"
+    "yasnoGroup": "Upstream HTTP 502"
   },
   "recovered": [],
   "notify": true
