@@ -1,34 +1,24 @@
 {
-  "checkedAt": "2027-01-02T10:45:38.129Z",
+  "checkedAt": "2027-01-02T11:00:40.281Z",
   "target": {
-    "street": "вул. Передова",
+    "street": "вул. Набережна",
     "house": "1"
   },
   "attempts": [
     {
-      "street": "вул. Калинівка",
-      "house": "1"
-    },
-    {
-      "street": "вул. Захисників України",
-      "house": "1"
-    },
-    {
-      "street": "вул. Передова",
+      "street": "вул. Набережна",
       "house": "1"
     }
   ],
   "updated": [
-    "yasno"
+    "yasno",
+    "yasnoGroup"
   ],
   "errors": {
     "schedule": "browser: DTEK: access denied (initial HTTP 403)",
-    "yasnoGroup": "Upstream HTTP 502",
     "address": "browser: DTEK: access denied (initial HTTP 403)"
   },
-  "httpErrors": {
-    "yasnoGroup": "Upstream HTTP 502"
-  },
+  "httpErrors": {},
   "recovered": [],
   "notify": true
 }
