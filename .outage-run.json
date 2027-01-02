@@ -1,23 +1,22 @@
 {
-  "checkedAt": "2027-01-02T04:45:37.621Z",
+  "checkedAt": "2027-01-02T05:00:45.902Z",
   "target": {
-    "street": "вул. Набережна",
+    "street": "вул. Калинівка",
     "house": "1"
   },
   "attempts": [
     {
-      "street": "вул. Набережна",
+      "street": "вул. Калинівка",
       "house": "1"
     }
   ],
   "updated": [
     "yasno",
-    "yasnoGroup"
+    "schedule",
+    "yasnoGroup",
+    "address"
   ],
-  "errors": {
-    "schedule": "browser: DTEK: access denied (initial HTTP 403)",
-    "address": "browser: DTEK: access denied (initial HTTP 403)"
-  },
+  "errors": {},
   "httpErrors": {},
   "recovered": [],
   "notify": true
